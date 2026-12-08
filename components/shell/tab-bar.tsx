@@ -9,13 +9,20 @@ const TABS: { href: string; label: string; icon: PixelIconName; match: (p: strin
   { href: "/", label: "News", icon: "news", match: (p) => p === "/" || p.startsWith("/hotspots") || p.startsWith("/database") || p.startsWith("/events") || p.startsWith("/stories") },
   { href: "/booming", label: "Booming", icon: "booming", match: (p) => p.startsWith("/booming") },
   { href: "/declining", label: "Declining", icon: "declining", match: (p) => p.startsWith("/declining") },
-  { href: "/social", label: "Social", icon: "social", match: (p) => p.startsWith("/social") || p.startsWith("/u/"), badge: 3, tone: "magenta" },
+  { href: "/social", label: "Social", icon: "social", match: (p) => p.startsWith("/social") || p.startsWith("/u/") || p.startsWith("/posts"), badge: 3, tone: "magenta" },
   { href: "/profile", label: "Profile", icon: "profile", match: (p) => p.startsWith("/profile") || p.startsWith("/settings"), badge: 1 },
 ];
 
 /** Five-tab bar: fixed to the bottom on phones, a floating dock on desktop. */
 export function TabBar() {
-  const pathname = usePathname();
+  return <TabBarView pathname={usePathname()} />;
+}
+
+/**
+ * The bar with no active tab: the Suspense fallback while a page with an unknown dynamic param
+ * (a new post or profile) resolves its pathname.
+ */
+export function TabBarView({ pathname }: { pathname: string | null }) {
   return (
     <nav
       aria-label="Main"
@@ -26,7 +33,7 @@ export function TabBar() {
     >
       <ul className="flex h-[var(--tabbar-h)] items-stretch">
         {TABS.map((t) => {
-          const active = t.match(pathname);
+          const active = pathname !== null && t.match(pathname);
           return (
             <li key={t.href} className="flex-1">
               <Link

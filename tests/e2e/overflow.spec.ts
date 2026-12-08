@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const routes = ["/", "/booming", "/declining", "/social", "/profile", "/hotspots", "/database", "/settings", "/stocks/NVDA", "/events/ev-001-drone-strike-halts-loading-at-a-gulf-crude-export-terminal", "/sign-in", "/onboarding", "/stories/gulf-energy-security"];
+const routes = ["/", "/booming", "/declining", "/social", "/profile", "/hotspots", "/database", "/settings", "/stocks/NVDA", "/events/ev-001-drone-strike-halts-loading-at-a-gulf-crude-export-terminal", "/sign-in", "/onboarding", "/stories/gulf-energy-security", "/posts/p-01", "/u/tapequeen"];
 
 test.describe("layout", () => {
   for (const route of routes) {

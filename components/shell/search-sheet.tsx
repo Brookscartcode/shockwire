@@ -81,7 +81,7 @@ export function SearchSheet({ open, onOpenChange }: { open: boolean; onOpenChang
         {data?.people.length ? (
           <Group title="People">
             {data.people.map((p) => (
-              <Link key={p.handle} href={`/social?user=${p.handle}`} onClick={close} className="flex min-h-12 items-center gap-3 px-2 hover:bg-glass">
+              <Link key={p.handle} href={`/u/${p.handle}`} onClick={close} className="flex min-h-12 items-center gap-3 px-2 hover:bg-glass">
                 <PixelAvatar seed={p.avatar} size={28} />
                 <span className="text-sm text-magenta">@{p.handle}</span>
                 <span className="text-sm text-steel">{p.displayName}</span>

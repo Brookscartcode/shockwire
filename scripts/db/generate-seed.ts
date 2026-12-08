@@ -11,7 +11,13 @@ import { sectorEtfs } from "../../config/impact";
 import { hotspots, sampleSources, stories } from "../../lib/providers/mock/events";
 import { playbooks } from "../../lib/providers/mock/playbooks";
 import { seedTickers } from "../../lib/providers/mock/tickers";
-import { getWorld } from "../../lib/providers/mock/world";
+import { coachInputFor, getWorld } from "../../lib/providers/mock/world";
+import { seedUsers } from "../../lib/providers/mock/social";
+import { cannedCoachReview } from "../../lib/ai/coach-input";
+import { coachPrompt } from "../../lib/ai/prompts/coach";
+import { sampleEmail, sampleUserUuid } from "../../lib/social/sample";
+import { levelForXp } from "../../config/xp";
+import { hashString, mulberry32 } from "../../lib/utils/random";
 
 const q = (v: string | null | undefined) => (v == null ? "null" : `'${v.replace(/'/g, "''")}'`);
 const arr = (xs: readonly string[]) => (xs.length ? `array[${xs.map(q).join(", ")}]` : "'{}'::text[]");
@@ -120,6 +126,93 @@ out.push(
 );
 out.push("");
 
+
+// ---------- the Floor: fictional sample users, their posts, polls, comments and published debriefs ----------
+
+const uid = (mockId: string) => `'${sampleUserUuid(mockId)}'`;
+const daysAgoSql = (d: number) => `now() - interval '${d} days'`;
+
+out.push("insert into auth.users (id, email, email_confirmed_at, created_at) values");
+out.push(
+  seedUsers.map((u) => `  (${uid(u.id)}, ${q(sampleEmail(u.id))}, ${daysAgoSql(u.joinedDaysAgo)}, ${daysAgoSql(u.joinedDaysAgo)})`).join(",\n") +
+    "\non conflict (id) do nothing;",
+);
+out.push("");
+for (const u of world.users) {
+  const seed = seedUsers.find((x) => x.id === u.id)!;
+  out.push(
+    `update public.profiles set handle = ${q(u.handle)}, display_name = ${q(u.displayName)}, bio = ${q(u.bio)}, avatar_seed = ${u.avatar}, plan = ${q(u.plan)}, is_sample = true, created_at = ${daysAgoSql(seed.joinedDaysAgo)} where id = ${uid(u.id)};`,
+  );
+  out.push(`update public.profile_private set onboarded_at = now(), adult_confirmed_at = now() where user_id = ${uid(u.id)};`);
+  const made = 40 + (hashString(u.id) % 60);
+  out.push(
+    `update public.user_stats set xp = ${u.xp}, level = ${levelForXp(u.xp)}, streak = ${u.streak}, predictions_made = ${made}, predictions_correct = ${Math.round((made * u.stats.predictionAccuracy) / 100)} where user_id = ${uid(u.id)};`,
+  );
+}
+out.push("");
+
+// Each sample user follows three others, chosen deterministically.
+const followRows: string[] = [];
+for (const u of seedUsers) {
+  const rnd = mulberry32(hashString(`${u.id}:follows`));
+  const others = seedUsers.filter((x) => x.id !== u.id);
+  const picked = new Set<string>();
+  while (picked.size < 3) picked.add(others[Math.floor(rnd() * others.length)].id);
+  for (const f of picked) followRows.push(`  (${uid(u.id)}, ${uid(f)})`);
+}
+out.push("insert into public.follows (follower_id, followee_id) values");
+out.push(followRows.join(",\n") + "\non conflict do nothing;");
+out.push("");
+
+out.push(
+  "insert into public.posts (id, author_id, type, ticker, title, body, thesis, outcome, direction, instrument, option_strike, option_expiry, option_right, entry_at, entry_price, exit_at, exit_price, size_pct, pnl_pct, outside_range, emotion_tag, reaction_counts, is_sample, created_at) values",
+);
+out.push(
+  world.posts
+    .map((p) => {
+      const t = p.trade;
+      const title = p.type === "poll" ? p.poll!.question : p.title;
+      return `  (${q(p.id)}, ${uid(p.authorId)}, ${q(p.type)}, ${q(p.ticker)}, ${q(title)}, ${q(p.body)}, ${q(p.thesis)}, ${q(p.outcome)}, ${q(t?.direction)}, ${q(t?.instrument)}, ${num(t?.option?.strike)}, ${t?.option ? q(t.option.expiry.slice(0, 10)) : "null"}, ${q(t?.option?.right)}, ${t ? ago(t.entryDate) : "null"}, ${num(t?.entryPrice)}, ${t?.exitDate ? ago(t.exitDate) : "null"}, ${num(t?.exitPrice)}, ${num(t?.sizePct)}, ${t && !t.open ? num(t.pnlPct) : "null"}, ${t?.outsideRange ? "true" : "false"}, ${q(t?.emotion)}, ${q(JSON.stringify(p.reactions))}::jsonb, true, ${ago(p.createdAt)})`;
+    })
+    .join(",\n") + "\non conflict (id) do nothing;",
+);
+out.push("");
+
+const polls = world.posts.filter((p) => p.poll);
+out.push("insert into public.poll_options (post_id, position, label, votes) values");
+out.push(
+  polls.flatMap((p) => p.poll!.options.map((o, i) => `  (${q(p.id)}, ${i}, ${q(o.label)}, ${o.votes})`)).join(",\n") +
+    "\non conflict (post_id, position) do nothing;",
+);
+out.push("");
+
+// Top-level comments first so replies never point at a missing parent. Counters fill in by trigger.
+const ordered = [...world.comments].sort((a, b) => Number(a.parentId !== null) - Number(b.parentId !== null));
+out.push("insert into public.comments (id, post_id, author_id, parent_id, body, is_feedback, did_well, do_better, helpful, is_sample, created_at) values");
+out.push(
+  ordered
+    .map(
+      (c) =>
+        `  (${q(c.id)}, ${q(c.postId)}, ${uid(c.authorId)}, ${q(c.parentId)}, ${q(c.body)}, ${c.isFeedback}, ${q(c.didWell)}, ${q(c.doBetter)}, ${c.helpful}, true, ${ago(c.createdAt)})`,
+    )
+    .join(",\n") + "\non conflict (id) do nothing;",
+);
+out.push("");
+
+// Published sample debriefs: the seeded verdict, headline and lesson, with the rest filled in by the rule-based coach.
+const reviewed = world.posts.filter((p) => p.debrief);
+out.push("insert into public.ai_reviews (post_id, user_id, verdict, payload, model, prompt_version, is_canned, visibility) values");
+out.push(
+  reviewed
+    .map((p) => {
+      const base = cannedCoachReview(coachInputFor(world, p)!);
+      const review = { ...base, ...p.debrief! };
+      return `  (${q(p.id)}, ${uid(p.authorId)}, ${q(review.verdict)}, ${q(JSON.stringify(review))}::jsonb, 'sample', ${q(coachPrompt.version)}, true, 'public')`;
+    })
+    .join(",\n") + "\non conflict (post_id) do nothing;",
+);
+out.push("");
+
 out.push("insert into public.feature_flags (key, enabled, description) values");
 out.push(
   [
@@ -133,4 +226,4 @@ out.push("");
 
 const file = join(process.cwd(), "supabase", "seed.sql");
 writeFileSync(file, out.join("\n"));
-console.log(`Wrote ${file}: ${seedTickers.length} tickers, ${world.events.length} events, ${eventTickers.length} event tickers, ${preds.length} predictions.`);
+console.log(`Wrote ${file}: ${seedTickers.length} tickers, ${world.events.length} events, ${eventTickers.length} event tickers, ${preds.length} predictions, ${seedUsers.length} sample users, ${world.posts.length} posts, ${world.comments.length} comments.`);

@@ -36,11 +36,23 @@ docs/PROGRESS.md, decisions in docs/DECISIONS.md, and the visual system in docs/
   Locally `db/local/supabase-shim.sql` provides roles, `auth.users` and `auth.uid()`. Add a new migration;
   never edit an applied one.
 - Server code reaches the DB only through `lib/db` (`asUser(claims)`, `asAnon`, `asService`), so RLS applies.
-  Use `asService` only for auth and jobs.
+  Use `asService` only for auth, jobs and validated Floor writes.
 - Auth: `lib/auth` (session cookie, `AuthAdapter`). Account writes go through `POST /api/me` with one action
   from `lib/account/schema.ts`; add new actions there and in `lib/account/index.ts`.
 - Client: components use `useUserState()` from `lib/client/account.tsx` (guest localStorage or the account),
   and call `requireAccount(kind, reason)` before account-worthy actions.
+
+## The Floor (Phase 3)
+
+- Writes: `POST /api/floor` with one action from `lib/floor/schema.ts`, handled in `lib/floor/write.ts`
+  (service role after validation, rate limits and moderation). Reads: `lib/floor/read.ts` under RLS, with a
+  mock fallback when there's no database (read-only Floor).
+- Realtime: triggers `pg_notify('floor')` → `lib/realtime` → SSE at `/api/floor/stream` → clients refetch.
+- AI: `lib/ai` (Anthropic SDK, structured outputs with Zod). No key means the rule-based review in
+  `lib/ai/coach-input.ts`. Prompts are versioned in `lib/ai/prompts`. Moderation heuristics in
+  `lib/moderation`. Thresholds live in `config/ai.ts` and `config/social.ts`.
+- Dynamic routes without `generateStaticParams` (`/posts/[id]`, `/u/[handle]`) rely on the tab bar sitting in
+  a `<Suspense>` in the root layout, because it reads the pathname.
 
 ## Next.js 16.5 specifics (read node_modules/next/dist/docs before changing routing)
 
@@ -53,9 +65,9 @@ docs/PROGRESS.md, decisions in docs/DECISIONS.md, and the visual system in docs/
 
 ## Layout map
 
-- `app/`: routes (feed `/`, `/booming`, `/declining`, `/social`, `/profile`, `/hotspots`, `/database`, `/events/[slug]`, `/stories/[slug]`, `/stocks/[ticker]`, `/settings`, `/methodology`, `/sign-in`, `/onboarding`, `/auth/callback`), API (`/api/quotes`, `/api/search`, `/api/events/search`, `/api/auth/*`, `/api/me`, `/api/me/export`, `/api/me/delete`)
-- `components/`: `shell` (top bar, tape, tab bar, rails), `feed`, `movers`, `social`, `profile`, `stock`, `event`, `map`, `ui`, `account`, `onboarding`, `story`, `settings`
-- `lib/`: `data` (cached server reads), `db`, `auth`, `account`, `search`, `email`, `rate-limit.ts`, `providers` (interfaces, plus `mock`), `feed` and `social` ranking, `impact.ts`, `client` (localStorage stores, quote polling), `utils`
-- `config/`: brand, theme, impact, feed, movers, plans, social, xp, notifications, auth, account, search
+- `app/`: routes (feed `/`, `/booming`, `/declining`, `/social`, `/profile`, `/hotspots`, `/database`, `/events/[slug]`, `/stories/[slug]`, `/stocks/[ticker]`, `/settings`, `/methodology`, `/sign-in`, `/onboarding`, `/auth/callback`, `/posts/[id]`, `/u/[handle]`, `/admin/moderation`), API (`/api/quotes`, `/api/search`, `/api/events/search`, `/api/auth/*`, `/api/me`, `/api/me/export`, `/api/me/delete`, `/api/floor`, `/api/floor/comments`, `/api/floor/stream`, `/api/admin/moderation`)
+- `components/`: `admin`, `shell` (top bar, tape, tab bar, rails), `feed`, `movers`, `social`, `profile`, `stock`, `event`, `map`, `ui`, `account`, `onboarding`, `story`, `settings`
+- `lib/`: `floor`, `ai`, `moderation`, `realtime`, `data` (cached server reads), `db`, `auth`, `account`, `search`, `email`, `rate-limit.ts`, `providers` (interfaces, plus `mock`), `feed` and `social` ranking, `impact.ts`, `client` (localStorage stores, quote polling), `utils`
+- `config/`: ai, brand, theme, impact, feed, movers, plans, social, xp, notifications, auth, account, search
 - `supabase/`: migrations and generated seed; `db/local/`: local-only shim; `scripts/db/`: runner and seed generator
 - `tests/`: `unit`, `db` (RLS, search), `e2e`

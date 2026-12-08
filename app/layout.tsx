@@ -8,7 +8,7 @@ import { defaultGuest, settingsBootScript } from "@/lib/settings";
 import { Providers } from "@/components/shell/providers";
 import { TopBar } from "@/components/shell/top-bar";
 import { TickerTape } from "@/components/shell/ticker-tape";
-import { TabBar } from "@/components/shell/tab-bar";
+import { TabBar, TabBarView } from "@/components/shell/tab-bar";
 import { FxLayer } from "@/components/shell/fx-layer";
 import { WatchlistRail } from "@/components/shell/watchlist-rail";
 import { RightRail } from "@/components/shell/right-rail";
@@ -90,7 +90,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </Suspense>
             </aside>
           </div>
-          <TabBar />
+          <Suspense fallback={<TabBarView pathname={null} />}>
+            <TabBar />
+          </Suspense>
           <FxLayer />
         </Providers>
       </body>

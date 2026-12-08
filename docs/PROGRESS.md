@@ -53,6 +53,31 @@ Plain Postgres locally, with a Supabase-compatible schema and auth (see DECISION
 - Google and Apple sign-in wait for a hosted Supabase project.
 - The rate limiter is in memory, per server instance.
 - Stats (XP, streak, prediction accuracy) are stored but only recomputed by jobs from Phase 4.
-- The Floor (posts, follows, reactions) still uses guest storage until Phase 3.
 
-## Phase 3: the Floor, coach and social (next)
+## Phase 3: the Floor, coach and social (done)
+
+- Composer: trade tickets (shares or options, open or closed, size %, emotion, thesis), ideas, lessons and
+  polls. P/L is computed from prices and checked against the day's range.
+- Post pages (`/posts/[id]`) with the full ticket, the AI Coach debrief and a live comment thread: replies
+  two levels deep, structured feedback ("did well" and "could do better") on other people's trades, and
+  "Mark helpful" for the author. Reactions and poll votes persist per account.
+- Public profiles (`/u/[handle]`) with the player card, follow and posts. The Following feed uses real follows.
+- AI Coach: schema-validated debriefs (verdict, what went right, what to improve, risk check, what the news
+  did, tags). Rule-based when there's no Anthropic key. Counted against the plan's monthly reviews;
+  private until the author publishes it.
+- Moderation: heuristics plus optional AI on every post and comment, reports with reasons, auto-hold at
+  three reports, and an admin queue with a log (`/admin/moderation`).
+- Leaderboards: weekly and monthly, from self-reported closed trades; "Best lesson this week" on the Floor.
+- Tests: 62 unit, 27 database (7 new for the Floor's RLS) and 85 e2e, including two browsers seeing a
+  comment arrive live, posting a trade and getting a debrief, and a pump-and-dump post being blocked.
+
+### Known issues
+
+- Make a user an admin with `update public.profiles set role = 'admin' where handle = '…';`. There's no
+  admin UI for roles yet, and the queue isn't linked from the app.
+- Screenshot uploads on trade tickets are deferred (DECISIONS 27).
+- XP awarded for posting and helpful feedback is written by the server, but the level-up animation and
+  badges come in Phase 4.
+- Realtime is one listener per server instance; fine for one instance.
+
+## Phase 4: next

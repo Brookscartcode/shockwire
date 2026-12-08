@@ -53,3 +53,27 @@ Short records of choices that aren't obvious from the code.
     Phase 4 jobs recompute XP, streaks and accuracy so clients can't award themselves points.
 20. **E2E flag.** `E2E=1` lets a production build return dev magic links, use a non-secure cookie on
     localhost and run without `AUTH_SECRET` (Playwright passes a test secret). Never set it in a deployment.
+21. **Floor writes go through the server.** Users can't insert or update posts, comments, poll options or
+    AI reviews directly (grants revoked). `POST /api/floor` validates with Zod, rate-limits, prices the
+    trade, runs moderation and then writes with the service role. RLS still governs every read: held and
+    blocked content is visible only to its author. Counters (comments, reactions, votes) are kept by triggers.
+22. **Realtime through LISTEN/NOTIFY and SSE.** Comment and reaction triggers call `pg_notify('floor', …)`;
+    one listener per server instance (`lib/realtime`) fans out to `GET /api/floor/stream`, which sends ids
+    only. Clients refetch through `/api/floor/comments`, so RLS decides what each viewer sees. On hosted
+    Supabase this can move to Supabase Realtime without changing the UI.
+23. **P/L is computed, never typed.** Prices are checked against that day's candle; a price outside the
+    high-low range (with a small tolerance) posts with a flag rather than being refused. Options are
+    estimated from the underlying with a fixed leverage (`config/social.ts`). Open trades mark to the live quote.
+24. **Moderation: heuristics first, then AI, stricter wins.** `lib/moderation/heuristics.ts` scores promo
+    language on small caps, signal selling, referral codes, contact details, links from new accounts and
+    repeated text. A heuristic block is final. With an Anthropic key, the fast model classifies too. Three
+    open reports hold an item for review. Every automatic and manual decision is logged in
+    `moderation_actions`; admins (`profiles.role = 'admin'`) work the queue at `/admin/moderation`.
+25. **Canned AI with no key.** The AI Coach only calls Anthropic when `ANTHROPIC_API_KEY` is set. Without it,
+    a rule-based review with the same schema is stored and labeled "Rule-based review". Model ids come from
+    `AI_MODEL_FAST` and `AI_MODEL_SMART`. A failed or invalid AI answer retries once, then falls back to the
+    rule-based review. Reviews count against the plan's monthly allowance and are private until published.
+26. **Leaderboards from closed trades.** Scores are computed on read from published closed trades in the
+    window (average return minus half the largest loss, minimum 5 trades), not stored, so they can't drift.
+27. **Screenshot uploads deferred.** Trade tickets are text and prices only for now; image upload needs
+    storage and image moderation, which arrive with hosted Supabase.

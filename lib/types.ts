@@ -173,6 +173,8 @@ export interface UserProfile {
   followers: number;
   following: number;
   joinedDaysAgo: number;
+  /** Seeded sample trader. Mock-world users are all samples; undefined means sample. */
+  isSample?: boolean;
   stats: {
     tradesPosted: number;
     winRate: number;
@@ -202,10 +204,47 @@ export interface TradeFields {
   emotion: EmotionTag;
 }
 
+export type CoachVerdict = "skilled_win" | "lucky_win" | "unlucky_loss" | "avoidable_loss" | "breakeven" | "too_early";
+
+/** The short form a published debrief shows on a post card. */
 export interface CoachDebrief {
-  verdict: "skilled_win" | "lucky_win" | "unlucky_loss" | "avoidable_loss" | "breakeven" | "too_early";
+  verdict: CoachVerdict;
   headline: string;
   lesson: string;
+}
+
+/** A full AI Coach review (BUILD_PROMPT 10.3). */
+export interface CoachReview extends CoachDebrief {
+  wentRight: string[];
+  toImprove: string[];
+  riskCheck: { sizing: string; exitPlan: string; concentration: string };
+  eventContext: { eventId: string; note: string }[];
+  tags: string[];
+}
+
+export interface StoredReview {
+  postId: string;
+  review: CoachReview;
+  model: string;
+  promptVersion: string;
+  isCanned: boolean;
+  visibility: "private" | "public";
+  createdAt: string;
+}
+
+export interface Comment {
+  id: string;
+  postId: string;
+  authorId: string;
+  parentId: string | null;
+  body: string;
+  isFeedback: boolean;
+  didWell: string | null;
+  doBetter: string | null;
+  helpful: boolean;
+  createdAt: string;
+  /** Only the author sees their own held comments. */
+  status: "published" | "review" | "blocked" | "removed";
 }
 
 export interface Post {
@@ -219,8 +258,10 @@ export interface Post {
   thesis: string | null;
   outcome: string | null;
   trade: TradeFields | null;
-  poll: { question: string; options: { label: string; votes: number }[] } | null;
+  poll: { question: string; options: { id: string; label: string; votes: number }[] } | null;
   verified: boolean;
+  status: "published" | "review" | "blocked" | "removed";
+  isSample: boolean;
   reactions: Partial<Record<ReactionId, number>>;
   commentCount: number;
   helpfulFeedback: number;

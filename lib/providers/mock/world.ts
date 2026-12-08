@@ -1,10 +1,15 @@
 import { breaking, sectorEtfs } from "@/config/impact";
 import { momentumWeights } from "@/config/movers";
-import { leaderboard as lbConfig } from "@/config/social";
+import type { EmotionTag } from "@/config/social";
 import { levelForXp } from "@/config/xp";
 import { measureImpact } from "@/lib/impact";
+import { aiLimits } from "@/config/ai";
+import { buildCoachInput, type CoachInput } from "@/lib/ai/coach-input";
+import { outsideRange, tradePnl } from "@/lib/social/trade";
+import { computeLeaderboard, tradeStats, type LeaderboardPeriod } from "@/lib/social/stats";
 import type {
   Candle,
+  Comment,
   EventTicker,
   LeaderboardRow,
   MarketEvent,
@@ -18,7 +23,7 @@ import type {
 import { businessDaysAgo, businessDaysBetween, demoNow, MS, utcDay } from "@/lib/utils/time";
 import { gaussian, hashString, mulberry32 } from "@/lib/utils/random";
 import { hotspots, sampleSources, seedEvents, stories } from "./events";
-import { seedPosts, seedUsers } from "./social";
+import { logOutcomes, logTheses, seedComments, seedPosts, seedUsers, tradeFocus, type SeedTrade } from "./social";
 import { seedTickers, tickerBySymbol, type SeedTicker } from "./tickers";
 
 /**
@@ -35,6 +40,7 @@ export interface World {
   quotes: Map<string, Quote>;
   users: UserProfile[];
   posts: Post[];
+  comments: Comment[];
 }
 
 // ---------- prices ----------
@@ -300,22 +306,18 @@ export function slugify(input: string): string {
 
 // ---------- social ----------
 
-function buildUsers(): UserProfile[] {
-  return seedUsers.map((u) => ({ ...u, level: levelForXp(u.xp) }));
-}
-
-function tradeFields(seed: NonNullable<(typeof seedPosts)[number]["trade"]>, now: number): TradeFields {
+function tradeFields(seed: SeedTrade, now: number): TradeFields {
   const { candles } = historyFor(seed.symbol, now);
   const at = (daysAgo: number) => candles[candles.length - 1 - daysAgo];
   const entryCandle = at(seed.entryDaysAgo);
-  const entryPrice = round(entryCandle.c * seed.entryFactor);
+  // Seeds give fills relative to the close. Small factors land inside the day's range; a large one
+  // (p-13's 1.3) is a deliberate bad fill that should carry the "outside the day's range" flag.
+  const fill = (c: Candle, factor: number) =>
+    round(Math.abs(factor - 1) >= 0.2 ? c.c * factor : Math.min(c.h, Math.max(c.l, c.c * factor)));
+  const entryPrice = fill(entryCandle, seed.entryFactor);
   const open = seed.exitDaysAgo === null;
   const exitCandle = open ? candles[candles.length - 1] : at(seed.exitDaysAgo!);
-  const exitPrice = open ? exitCandle.c : round(exitCandle.c * (seed.exitFactor ?? 1));
-  const outside = (p: number, c: Candle) => p > c.h * 1.0005 || p < c.l * 0.9995;
-  const underlying = seed.direction === "long" ? exitPrice / entryPrice - 1 : 1 - exitPrice / entryPrice;
-  // Options: without option-chain data the mock estimates P/L from the underlying with fixed leverage.
-  const pnl = seed.instrument === "option" ? Math.max(-1, underlying * 8) : underlying;
+  const exitPrice = open ? exitCandle.c : fill(exitCandle, seed.exitFactor ?? 1);
   return {
     symbol: seed.symbol,
     direction: seed.direction,
@@ -332,15 +334,39 @@ function tradeFields(seed: NonNullable<(typeof seedPosts)[number]["trade"]>, now
     exitDate: open ? null : new Date(exitCandle.t * 1000).toISOString(),
     exitPrice: open ? null : exitPrice,
     sizePct: seed.sizePct,
-    pnlPct: round(pnl * 100),
+    pnlPct: tradePnl(seed.direction, seed.instrument, entryPrice, exitPrice),
     open,
-    outsideRange: outside(entryPrice, entryCandle) || (!open && outside(exitPrice, exitCandle)),
+    outsideRange: outsideRange(entryPrice, entryCandle) || (!open && outsideRange(exitPrice, exitCandle)),
     emotion: seed.emotion,
   };
 }
 
-function buildPosts(now: number): Post[] {
-  return seedPosts.map((p) => ({
+function buildComments(now: number): Comment[] {
+  const postTime = new Map(seedPosts.map((p) => [p.id, now - p.hoursAgo * MS.hour]));
+  return seedComments.map((c) => ({
+    id: c.id,
+    postId: c.postId,
+    authorId: c.authorId,
+    parentId: c.parentId ?? null,
+    body: c.body ?? "",
+    isFeedback: Boolean(c.feedback),
+    didWell: c.feedback?.didWell ?? null,
+    doBetter: c.feedback?.doBetter ?? null,
+    helpful: Boolean(c.helpful),
+    createdAt: new Date(Math.min(now, postTime.get(c.postId)! + c.hoursAfter * MS.hour)).toISOString(),
+    status: "published",
+  }));
+}
+
+function buildPosts(now: number, comments: Comment[]): Post[] {
+  const counts = new Map<string, { comments: number; helpful: number }>();
+  for (const c of comments) {
+    const n = counts.get(c.postId) ?? { comments: 0, helpful: 0 };
+    n.comments++;
+    if (c.helpful) n.helpful++;
+    counts.set(c.postId, n);
+  }
+  const featured: Post[] = seedPosts.map((p) => ({
     id: p.id,
     type: p.type,
     authorId: p.authorId,
@@ -352,13 +378,91 @@ function buildPosts(now: number): Post[] {
     outcome: p.outcome ?? null,
     trade: p.trade ? tradeFields(p.trade, now) : null,
     poll: p.poll
-      ? { question: p.poll.question, options: p.poll.options.map(([label, votes]) => ({ label, votes })) }
+      ? { question: p.poll.question, options: p.poll.options.map(([label, votes], i) => ({ id: `${p.id}-o${i}`, label, votes })) }
       : null,
     verified: false,
+    status: "published",
+    isSample: true,
     reactions: p.reactions,
-    commentCount: p.comments,
-    helpfulFeedback: p.helpful,
+    commentCount: counts.get(p.id)?.comments ?? 0,
+    helpfulFeedback: counts.get(p.id)?.helpful ?? 0,
     debrief: p.debrief ?? null,
+  }));
+  return [...featured, ...buildTradeLogs(now)].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+}
+
+/** Older closed trades per user, priced from the mock market, so stats and leaderboards are computed. */
+function buildTradeLogs(now: number): Post[] {
+  const out: Post[] = [];
+  for (const [userId, focus] of Object.entries(tradeFocus)) {
+    const rnd = mulberry32(hashString(`${userId}:log`));
+    for (let i = 0; i < focus.trades; i++) {
+      const symbol = focus.symbols[Math.floor(rnd() * focus.symbols.length)];
+      // Exits lean recent, so weekly boards have entries; entries 1 to 5 sessions before the exit.
+      const exitDaysAgo = 1 + Math.floor(Math.pow(rnd(), 1.6) * 17);
+      const entryDaysAgo = exitDaysAgo + 1 + Math.floor(rnd() * 5);
+      const { candles } = historyFor(symbol, now);
+      const entryCandle = candles[candles.length - 1 - entryDaysAgo];
+      const exitCandle = candles[candles.length - 1 - exitDaysAgo];
+      const direction = rnd() < 0.15 ? "short" : "long";
+      // Skilled traders exit nearer the favorable end of the day's range; all fills stay inside it.
+      const u = Math.min(0.98, Math.max(0.02, focus.skill + (rnd() - 0.5) * 0.7));
+      const favorable = direction === "long" ? u : 1 - u;
+      const exitPrice = round(exitCandle.l + (exitCandle.h - exitCandle.l) * favorable);
+      const entryPrice = round(entryCandle.l + (entryCandle.h - entryCandle.l) * (0.3 + rnd() * 0.4));
+      const pnlPct = tradePnl(direction, "shares", entryPrice, exitPrice);
+      const emotion: EmotionTag =
+        focus.skill >= 0.6 ? (["patience", "discipline", "conviction"] as const)[i % 3] : (["fomo", "conviction", "revenge", "boredom"] as const)[i % 4];
+      const [lo, hi] = focus.sizePct;
+      const closedAt = Math.min(now - MS.hour, exitCandle.t * 1000 + 20 * MS.hour);
+      out.push({
+        id: `l-${userId.slice(2)}-${String(i + 1).padStart(2, "0")}`,
+        type: "trade",
+        authorId: userId,
+        createdAt: new Date(closedAt).toISOString(),
+        ticker: symbol,
+        title: null,
+        body: "",
+        thesis: logTheses[Math.floor(rnd() * logTheses.length)],
+        outcome: (pnlPct >= 0 ? logOutcomes.win : logOutcomes.loss)[Math.floor(rnd() * 3)],
+        trade: {
+          symbol,
+          direction,
+          instrument: "shares",
+          option: null,
+          entryDate: new Date(entryCandle.t * 1000).toISOString(),
+          entryPrice,
+          exitDate: new Date(exitCandle.t * 1000).toISOString(),
+          exitPrice,
+          sizePct: Math.round(lo + rnd() * (hi - lo)),
+          pnlPct,
+          open: false,
+          outsideRange: false,
+          emotion,
+        },
+        poll: null,
+        verified: false,
+        status: "published",
+        isSample: true,
+        reactions: rnd() < 0.5 ? { smart_risk: 1 + Math.floor(rnd() * 6) } : {},
+        commentCount: 0,
+        helpfulFeedback: 0,
+        debrief: null,
+      });
+    }
+  }
+  return out;
+}
+
+function buildUsers(posts: Post[], comments: Comment[]): UserProfile[] {
+  return seedUsers.map((u) => ({
+    ...u,
+    level: levelForXp(u.xp),
+    stats: {
+      ...tradeStats(posts.filter((p) => p.authorId === u.id)),
+      predictionAccuracy: u.stats.predictionAccuracy,
+      helpfulGiven: comments.filter((c) => c.authorId === u.id && c.helpful).length,
+    },
   }));
 }
 
@@ -373,12 +477,15 @@ export function getWorld(nowMs: number): World {
   if (worldCache.size > 5) worldCache.clear();
   const quotes = new Map<string, Quote>();
   for (const t of seedTickers) quotes.set(t.symbol, quoteFor(t.symbol, now));
+  const comments = buildComments(now);
+  const posts = buildPosts(now, comments);
   const world: World = {
     now,
     events: buildEvents(now),
     quotes,
-    users: buildUsers(),
-    posts: buildPosts(now),
+    users: buildUsers(posts, comments),
+    posts,
+    comments,
   };
   worldCache.set(now, world);
   return world;
@@ -455,19 +562,8 @@ export function buildMover(symbol: string, world: World, movePct: number, timefr
 
 // ---------- leaderboard ----------
 
-export function buildLeaderboard(world: World, period: "weekly" | "monthly"): LeaderboardRow[] {
-  const rows = world.users.map((user) => {
-    const rnd = mulberry32(hashString(`${user.id}:${period}:${utcDay(world.now)}`));
-    const closedTrades = Math.round((period === "weekly" ? 2 : 8) + rnd() * (period === "weekly" ? 10 : 30));
-    const avgReturn = round(user.stats.avgReturn + (rnd() - 0.5) * 2);
-    const worstLoss = round(-(1 + rnd() * (user.stats.winRate < 50 ? 14 : 6)));
-    const score = round(avgReturn - lbConfig.lossPenalty * Math.abs(worstLoss));
-    return { user, closedTrades, avgReturn, worstLoss, score };
-  });
-  return rows
-    .filter((r) => r.closedTrades >= lbConfig.minClosedTrades)
-    .sort((a, b) => b.score - a.score)
-    .map((r, i) => ({ ...r, rank: i + 1 }));
+export function buildLeaderboard(world: World, period: LeaderboardPeriod): LeaderboardRow[] {
+  return computeLeaderboard(world.posts, world.users, world.now, period);
 }
 
 export { tickerBySymbol, seedTickers };
@@ -593,3 +689,32 @@ export function priceWithMarkers(symbol: string, world: World, days = 126) {
     });
   return { closes: slice.map((c) => c.c), times: slice.map((c) => c.t), markers };
 }
+
+/** Coach input for a trade post, from the mock market and the sample events. */
+export function coachInputFor(world: World, post: Post): CoachInput | null {
+  const t = post.trade;
+  const ticker = t ? tickerBySymbol.get(t.symbol) : undefined;
+  if (!t || !ticker) return null;
+  const etf = sectorEtfs[ticker.sector] ?? "";
+  const events = world.events
+    .filter((e) => e.tickers.some((x) => x.symbol === t.symbol))
+    .map((e) => ({ id: e.id, title: e.title, occurredAt: e.occurredAt, movePct: e.tickers.find((x) => x.symbol === t.symbol)!.movePct }));
+  return buildCoachInput({
+    symbol: t.symbol,
+    name: ticker.name,
+    trade: t,
+    thesis: post.thesis,
+    outcome: post.outcome,
+    candles: historyFor(t.symbol, world.now).candles,
+    spyCandles: historyFor("SPY", world.now).candles,
+    sectorEtf: etf && etf !== t.symbol && tickerBySymbol.has(etf) ? etf : "",
+    sectorCandles: etf && tickerBySymbol.has(etf) ? historyFor(etf, world.now).candles : [],
+    events,
+    earningsDate: null,
+    now: world.now,
+    maxCandles: aiLimits.coachMaxCandles,
+    maxEvents: aiLimits.coachMaxEvents,
+  });
+}
+
+export { outsideRange, tradePnl };

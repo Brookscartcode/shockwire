@@ -46,7 +46,7 @@ export function HighScores({ weekly, monthly, limit = 5 }: { weekly: Leaderboard
             <tr key={r.user.id} className={cn("border-t border-gridline/60", r.rank === 1 && "text-amber")}>
               <td className="py-1.5 pl-4">{ordinal(r.rank)}</td>
               <td className="py-1.5">
-                <Link href={`/social?user=${r.user.handle}`} className="hover:text-magenta">
+                <Link href={`/u/${r.user.handle}`} className="hover:text-magenta">
                   {r.user.handle.toUpperCase().slice(0, 12)}
                 </Link>
               </td>

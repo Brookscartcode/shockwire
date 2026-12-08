@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { brand } from "@/config/brand";
-import { emotionTags, reactions } from "@/config/social";
+import { emotionTags, reactions, type ReactionId } from "@/config/social";
 import { rankName } from "@/config/xp";
 import type { Post, UserProfile } from "@/lib/types";
 import { cn } from "@/lib/utils/cn";
@@ -9,6 +9,8 @@ import { Chip } from "@/components/ui/chip";
 import { PixelAvatar } from "@/components/ui/pixel-avatar";
 import { TimeAgo } from "@/components/ui/live";
 import { PostActions } from "./post-actions";
+import { PostMenu } from "./post-menu";
+import { Poll } from "./poll";
 
 const emotionLabel = Object.fromEntries(emotionTags.map((e) => [e.id, e.label]));
 const verdictLabel: Record<string, string> = {
@@ -20,19 +22,26 @@ const verdictLabel: Record<string, string> = {
   too_early: "Too early to tell",
 };
 
-function Author({ user, createdAt, now }: { user: UserProfile; createdAt: string; now: number }) {
+function Author({ user, createdAt, now, href }: { user: UserProfile; createdAt: string; now: number; href: string | null }) {
   return (
     <div className="flex items-center gap-3">
       <PixelAvatar seed={user.avatar} size={36} />
       <div className="min-w-0 flex-1">
-        <Link href={`/social?user=${user.handle}`} className="text-sm font-semibold text-magenta hover:underline">
+        <Link href={`/u/${user.handle}`} className="text-sm font-semibold text-magenta hover:underline">
           @{user.handle}
         </Link>
         <p className="text-xs text-steel">
           Level {user.level}, {rankName(user.level)}
         </p>
       </div>
-      <TimeAgo iso={createdAt} initialNow={now} className="text-xs text-steel" />
+      {href ? (
+        <Link href={href} className="inline-flex min-h-11 items-center text-xs text-steel hover:text-ice hover:underline">
+          <span className="sr-only">Open post from&nbsp;</span>
+          <TimeAgo iso={createdAt} initialNow={now} />
+        </Link>
+      ) : (
+        <TimeAgo iso={createdAt} initialNow={now} className="text-xs text-steel" />
+      )}
     </div>
   );
 }
@@ -46,14 +55,52 @@ function Cell({ label, children, className }: { label: string; children: React.R
   );
 }
 
+export interface PostViewer {
+  reaction: ReactionId | null;
+  pollVote: string | null;
+  isOwn: boolean;
+  /** False on servers without accounts: the Floor is read-only. */
+  interactive: boolean;
+}
+
+const readOnlyViewer: PostViewer = { reaction: null, pollVote: null, isOwn: false, interactive: false };
+
+const statusNote: Record<Exclude<Post["status"], "published">, string> = {
+  review: "Only you can see this. It's waiting for a moderator.",
+  blocked: "Only you can see this. It was blocked for breaking the Floor's rules.",
+  removed: "Only you can see this. A moderator removed it.",
+};
+
 /** Trade ticket: trade data above a perforated divider; the story and feedback below. */
-export function PostCard({ post, author, now }: { post: Post; author: UserProfile; now: number }) {
+export function PostCard({
+  post,
+  author,
+  now,
+  viewer = readOnlyViewer,
+  linkToPost = true,
+  hideDebrief = false,
+}: {
+  post: Post;
+  author: UserProfile;
+  now: number;
+  viewer?: PostViewer;
+  linkToPost?: boolean;
+  /** The post page shows the full debrief in its own panel. */
+  hideDebrief?: boolean;
+}) {
   const t = post.trade;
+  const href = `/posts/${post.id}`;
   return (
     <article aria-label={`Post by @${author.handle}`} className="overflow-hidden rounded-panel border border-gridline bg-glass">
+      {post.status !== "published" ? (
+        <p role="note" className="border-b border-amber/40 bg-amber/10 px-4 py-2 text-xs text-amber">
+          {statusNote[post.status]}
+        </p>
+      ) : null}
       <div className="space-y-3 p-4">
         <div className="flex items-start justify-between gap-2">
-          <Author user={author} createdAt={post.createdAt} now={now} />
+          <Author user={author} createdAt={post.createdAt} now={now} href={linkToPost ? href : null} />
+          {viewer.interactive ? <PostMenu targetType="post" targetId={post.id} isOwn={viewer.isOwn} label="More actions for this post" /> : null}
         </div>
 
         {t ? (
@@ -116,7 +163,17 @@ export function PostCard({ post, author, now }: { post: Post; author: UserProfil
       <div className="perforation mx-0" aria-hidden="true" />
 
       <div className="space-y-3 p-4 pt-2">
-        {post.title ? <h3 className="font-display text-lg font-semibold">{post.title}</h3> : null}
+        {post.title ? (
+          <h3 className="font-display text-lg font-semibold">
+            {linkToPost ? (
+              <Link href={href} className="hover:text-signal">
+                {post.title}
+              </Link>
+            ) : (
+              post.title
+            )}
+          </h3>
+        ) : null}
         {post.thesis ? (
           <p className="text-sm">
             <span className="font-semibold">Why I entered: </span>
@@ -130,8 +187,8 @@ export function PostCard({ post, author, now }: { post: Post; author: UserProfil
           </p>
         ) : null}
         {post.body ? <p className="text-sm">{post.body}</p> : null}
-        {post.poll ? <Poll poll={post.poll} /> : null}
-        {post.debrief ? (
+        {post.poll ? <Poll postId={post.id} poll={post.poll} myVote={viewer.pollVote} readOnly={!viewer.interactive} /> : null}
+        {post.debrief && !hideDebrief ? (
           <div className="rounded-panel border border-signal/40 bg-glass-raised p-3">
             <p className="flex items-center justify-between gap-2 text-xs text-signal">
               <span>{brand.coachName} debrief</span>
@@ -142,38 +199,28 @@ export function PostCard({ post, author, now }: { post: Post; author: UserProfil
               <span className="text-ice">Lesson: </span>
               {post.debrief.lesson}
             </p>
-            <p className="mt-2 text-[11px] text-steel">{brand.aiFooter}</p>
+            <p className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-steel">
+              {brand.aiFooter}
+              {linkToPost ? (
+                <Link href={href} className="inline-flex min-h-9 items-center text-xs text-signal hover:underline">
+                  Read the full debrief
+                </Link>
+              ) : null}
+            </p>
           </div>
         ) : null}
-        <PostActions postId={post.id} reactions={post.reactions} comments={post.commentCount} helpful={post.helpfulFeedback} />
+        <PostActions
+          postId={post.id}
+          reactions={post.reactions}
+          mine={viewer.reaction}
+          comments={post.commentCount}
+          helpful={post.helpfulFeedback}
+          href={linkToPost ? `${href}#comments` : null}
+          disabled={post.status !== "published"}
+        />
         <p className="text-[11px] text-steel">{brand.postFooter}</p>
       </div>
     </article>
-  );
-}
-
-function Poll({ poll }: { poll: NonNullable<Post["poll"]> }) {
-  const total = poll.options.reduce((s, o) => s + o.votes, 0);
-  const max = Math.max(...poll.options.map((o) => o.votes));
-  return (
-    <div>
-      <p className="mb-2 text-sm font-semibold">{poll.question}</p>
-      <ul className="space-y-1.5">
-        {poll.options.map((o) => {
-          const pct = Math.round((o.votes / total) * 100);
-          return (
-            <li key={o.label} className="relative overflow-hidden rounded-panel border border-gridline px-3 py-2 text-sm">
-              <span aria-hidden="true" className={cn("absolute inset-y-0 left-0", o.votes === max ? "bg-magenta/25" : "bg-glass-raised")} style={{ width: `${pct}%` }} />
-              <span className="relative flex justify-between">
-                <span>{o.label}</span>
-                <span className="tabular-nums text-steel">{pct}%</span>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="mt-1 text-xs text-steel">{total.toLocaleString("en-US")} votes</p>
-    </div>
   );
 }
 
