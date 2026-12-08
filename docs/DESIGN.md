@@ -1,0 +1,197 @@
+# SHOCKWIRE design sheet
+
+The concept is a **signal room**: a Cold War situation room crossed with a 1980s arcade cabinet,
+built with modern precision. Retro is the seasoning; clear data is the meal. Dark theme only.
+
+This file is the contract for every screen. `BUILD_PROMPT.md` section 2 is the source; where the two
+differ, the build prompt wins and this file gets fixed.
+
+## 1. Tokens
+
+All colors are CSS variables in `app/globals.css`, mirrored in `config/theme.ts` (which the contrast test
+reads). Tailwind utilities map to them through `@theme inline`, so `bg-glass`, `text-ice`, `border-gridline`
+and so on.
+
+| Token | Hex | Its one job | Tailwind |
+|---|---|---|---|
+| `--void` | `#000000` | Page background (CRT glass) | `bg-void` |
+| `--glass` | `#071A21` | Panels and surfaces | `bg-glass` |
+| `--glass-raised` | `#0D2630` | Sheets, modals, pressed/hover | `bg-glass-raised` |
+| `--gridline` | `#12404D` | Decorative dividers, chart grids only | `border-gridline` |
+| `--ice` | `#E8FBFF` | Primary text | `text-ice` |
+| `--steel` | `#8AA5B0` | Secondary text; form-field borders | `text-steel` |
+| `--signal` | `#00E5FF` | Brand, active tab, links, focus, impact 1–2 | `text-signal` |
+| `--amber` | `#FFB000` | Developing, warnings, impact 3 | `text-amber` |
+| `--sunset` | `#FF6A1F` | Breaking, impact 4–5 | `text-sunset` |
+| `--magenta` | `#FF4F9A` | People: Social tab, reactions, comments | `text-magenta` |
+| `--violet` | `#9D74FF` | Paid plans and upgrade moments only | `text-violet` |
+| `--up` | `#3DFF8C` | Price up (`#4DA3FF` in colorblind mode) | `text-up` |
+| `--down` | `#FF4D6A` | Price down (`#FF9F1C` in colorblind mode) | `text-down` |
+
+Rules we enforce in code:
+
+- `--up`/`--down` are only used by `<Move>` and `<PriceFlash>`; nothing else imports them.
+- Direction always carries ▲/▼ and +/− (`<Move>` renders both; colorblind mode only swaps hues).
+- `tests/unit/contrast.test.ts` checks every text and accent color against `--glass` and `--glass-raised`
+  at 4.5:1.
+- Glow (`--glow: 0 0 12px rgb(0 229 255 / .35)`) appears only on focus rings, the active tab and live dots.
+  Panels never get drop shadows.
+
+Radius: `--r-panel: 2px` (panels, rows), `--r-sheet: 14px` (bottom sheets, modals), `9999px` (chips and
+toggles only).
+
+Spacing is a 4px grid. Hairline dividers are 1px `--gridline`.
+
+## 2. Type
+
+| Family | Weights | Used for |
+|---|---|---|
+| Chakra Petch (`font-display`) | 600, 700 | Headlines, big prices, section titles, 18px and up |
+| IBM Plex Sans (`font-sans`) | 400, 500, 600 | Body, UI, every other number (`tabular-nums` on by default) |
+| VT323 (`font-readout`) | 400 | Ticker tape, impact number, leaderboard tables, and nothing else. Uppercase lives only here |
+
+Scale (major third), as Tailwind sizes: `text-xs` 12, `text-sm` 14, `text-base` 16, `text-lg` 20,
+`text-xl` 25, `text-2xl` 31, `text-3xl` 39, `text-4xl` 49. Event headline: `clamp(28px, 7vw, 44px)`
+with line-height 1.05. Body measure: `max-w-[70ch]`.
+
+## 3. Shapes per content type
+
+| Content | Form | Not this |
+|---|---|---|
+| Event | Full-screen **transmission**: status strip, huge headline, ripple chips, reaction chart, analog, sources; a vertical action rail on the right | A card in a grid |
+| Mover | Dense **terminal row**: rank, monogram, ticker, price, big %, sparkline, chips, catalyst line; hairline dividers | Rounded cards |
+| Social post | **Trade ticket**: trade data in a grid above a perforated divider (punched-hole edge), story and feedback below | A tweet clone |
+| Profile | **Arcade player card**: pixel avatar, level, XP bar, streak, badges in a framed cabinet panel | A settings form |
+| Leaderboard | **High-score table** in VT323, rank, initials-style handle, score | A sortable data grid |
+| Market pulse | Two-column tape readout of top gainers/losers | A chart dashboard |
+
+## 4. Wireframes (390px)
+
+```
+┌───────────────────────────────────────┐   TOP BAR (56px)
+│ ◎ SHOCKWIRE      ⌕  🔔  [Upgrade]     │   wordmark + radar glyph, search, alerts,
+├───────────────────────────────────────┤   violet chip for free users
+│ SPX 5,912 ▲0.4%  WTI 78.2 ▼1.1%  GLD …│   TICKER TAPE (28px, VT323, scrolling)
+├───────────────────────────────────────┤
+│ [Feed][Hotspots][Database]  Demo data │   NEWS: segmented control
+│ (For you)(All)(Conflict)(Energy)…  ⚙  │   filter chips row (scrolls), region/impact sheet
+├───────────────────────────────────────┤
+│ CONFLICT  [IL] 23m ago     ■ Breaking │   1 status strip
+│                                       │
+│ Drone strike halts loading            │   2 headline (types on)
+│ at a Gulf export terminal             │
+│                                       │   3 summary + why it matters
+│ Two sentences of plain summary…       │
+│ Why it matters for markets: …         │
+│                                       │   4 impact meter
+│ ▰▰▰▰▱  Impact 4 of 5  predicted       │
+│                                       │   5 market ripple chips, sorted by size
+│ (XLE ▲2.4%) (USO ▲3.1%) (JETS ▼1.8%)  │
+│ ┌───────────────────────────────────┐ │   6 reaction chart, event marker
+│ │      ╱╲__╱‾‾‾ │ ← event           │ │
+│ └───────────────────────────────────┘ │
+│ Last time this happened: Abqaiq 2019 ›│   7 analog
+│ 6 sources: Reuters, AP, FT …          │   8 sources
+│                                  ◆ ♥  │   action rail (react, comment, save,
+│                                  ◆ ✎  │   share, follow) on the right edge
+├───────────────────────────────────────┤
+│ [News] [Booming] [Declining] [Social] [Profile] │  TAB BAR (64px + safe area)
+└───────────────────────────────────────┘
+
+BOOMING / DECLINING
+┌───────────────────────────────────────┐
+│ Booming                    Demo data  │
+│ [1D][1W][1M][YTD]                     │   timeframe segmented
+│ (Top gainers)(Most active)(Unusual …) │   view chips
+│ Sector ▾  Cap ▾  Price ▾   ☑ Quality  │
+├───────────────────────────────────────┤
+│ 01 (NV) NVDA  Nvidia        ▲ +8.42%  │   terminal row
+│    $142.18  +$11.04   ~~~sparkline~~~ │
+│    3.2× usual volume · $3.4T · Tech   │   chips (not middle dots: real chips)
+│    Catalyst: Export rules eased  6 src│
+│    Bulls ▰▰▰▰▰▰▱▱ 74%   Momentum 81   │
+├─────────────── hairline ──────────────┤
+│ 02 …                                  │
+```
+
+Declining adds a three-part bar per row: `Market ▮▮ Sector ▮▮▮ Stock ▮▮▮▮▮▮` and risk-flag chips.
+
+```
+SOCIAL: THE FLOOR
+┌───────────────────────────────────────┐
+│ The Floor     (For you)(Following)(Wins)(Losses)(Lessons)
+├───────────────────────────────────────┤
+│ ┌ TRADE TICKET ───────── Self-reported┐│
+│ │ @tapequeen  Lv 12 Tape reader  2h   ││
+│ │ LONG  XLE  Shares                   ││
+│ │ Entry  $88.10  Mar 3                ││
+│ │ Exit   $93.40  Mar 9     ▲ +6.02%   ││
+│ │ Size 4% of portfolio · Patience     ││
+│ │○ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─○││  perforation with punched holes
+│ │ Why I entered: …                    ││
+│ │ What happened: …                    ││
+│ │ [Called it 12][Smart risk 4] 💬 9   ││  reactions (magenta)
+│ │ User post. Not investment advice.   ││
+│ └─────────────────────────────────────┘│
+│ HIGH SCORES (weekly, self-reported)    │  VT323 table
+│ 1ST  TAPEQUEEN   +4.1   12 TRADES      │
+```
+
+```
+PROFILE
+┌───────────────────────────────────────┐
+│ ╔═══════════ PLAYER 1 ═══════════════╗│  framed cabinet panel
+│ ║ [pixel avatar]  @you               ║│
+│ ║ Lv 7 Floor runner   ▰▰▰▰▱▱ 1,240 XP║│
+│ ║ Streak 5 days   [Pro]              ║│
+│ ╚════════════════════════════════════╝│
+│ Stats grid: trades · win rate · avg   │
+│ [My posts][Watchlist][Saved][Predictions][Badges]
+│ Watchlist rows with mini quotes       │
+│ Settings ›                            │
+```
+
+### Desktop (1440px)
+
+```
+┌ top bar ───────────────────────────────────────────────────────────────┐
+├ ticker tape ───────────────────────────────────────────────────────────┤
+│ LEFT RAIL 280      │   CENTER COLUMN (max 560, phone-shaped cards)  │ RIGHT RAIL 320 │
+│ Watchlist          │   active tab                                    │ Live movers   │
+│ NVDA 142.18 ▲8.4%  │                                                 │ Developing    │
+│ …                  │                                                 │ stories       │
+│                    │        ┌ floating dock, max 640, centered ┐     │               │
+└────────────────────┴────────┴──────────────────────────────────┴─────┴───────────────┘
+```
+
+At 768px the left rail is hidden; at 1024px+ both rails show.
+
+## 5. Signature details
+
+- Ticker tape: CSS marquee (transform only), pauses on hover/focus/touch, VT323. Reduced motion: a static
+  line that swaps item every 4s.
+- Impact meter: five segments; colors per level; level 5 pulses (2.4s), not under reduced motion. Label
+  "Impact 4 of 5", tooltip explains predicted vs measured.
+- Screen effects: `data-fx="off|subtle|full"` on `<html>`. Subtle = 4% scanlines + vignette. Full adds a
+  slow roll and bloom. Forced off by `prefers-reduced-motion` and `prefers-contrast: more`.
+- Radar: dotted world map (d3-geo, Natural Earth 110m via world-atlas), blips cyan/amber, conic sweep.
+- Price flash: 15% `--up`/`--down` background for 600ms when a value changes.
+- Tab icons: 24px pixel SVGs drawn on a 12×12 grid, `shape-rendering: crispEdges`.
+
+## 6. Motion
+
+One orchestrated moment per event card (the transmission): headline types on word by word (≤500ms),
+meter charges segment by segment, ripple chips count up. Once per card per session (sessionStorage),
+instant under reduced motion. Everything else answers a user action, Motion springs 150–250ms.
+
+## 7. Cut list: generic defaults removed
+
+- No identical rounded cards with grey shadows: each content type has its own form (table above).
+- No gradient hero, no "glassmorphism" blur.
+- No one-accented-word headlines, no tracked-out all-caps eyebrow labels above headings.
+- Metadata is not strung together with middle dots: it goes in chips or separate cells.
+- Buttons never end with "→".
+- No fade-up-on-scroll.
+- No hover animation on every element; hover only changes the surface to `--glass-raised`.
+- No avatar circles with initials as a generic fallback: monograms are square, pixel-edged.
+- No emoji icons in UI chrome: custom pixel SVGs.
