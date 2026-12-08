@@ -7,6 +7,9 @@ import { Logo } from "./logo";
 import { SearchSheet } from "./search-sheet";
 import { UpgradeSheet } from "./upgrade-sheet";
 import { ButtonLink } from "@/components/ui/button";
+import Link from "next/link";
+import { useAccount } from "@/lib/client/account";
+import { PixelAvatar } from "@/components/ui/pixel-avatar";
 
 const iconBtn =
   "inline-flex size-11 items-center justify-center rounded-panel text-steel hover:bg-glass-raised hover:text-ice";
@@ -49,6 +52,7 @@ export function TopBar() {
             Upgrade
           </span>
         </button>
+        <AccountButton />
       </div>
       <SearchSheet open={search} onOpenChange={setSearch} />
       <UpgradeSheet open={upgrade} onOpenChange={setUpgrade} />
@@ -70,5 +74,23 @@ export function TopBar() {
         </ButtonLink>
       </Sheet>
     </header>
+  );
+}
+
+/** Desktop only: the Profile tab covers this on phones. */
+function AccountButton() {
+  const { me, openAuth } = useAccount();
+  if (!me?.accountsAvailable) return null;
+  if (me.user) {
+    return (
+      <Link href="/profile" aria-label={`Your profile, @${me.user.handle ?? "new player"}`} className="ml-1 hidden size-11 items-center justify-center rounded-panel hover:bg-glass-raised md:inline-flex">
+        <PixelAvatar seed={me.user.avatarSeed} size={28} />
+      </Link>
+    );
+  }
+  return (
+    <button type="button" onClick={() => openAuth()} className="ml-1 hidden min-h-11 items-center px-2 text-sm font-semibold text-signal hover:underline md:inline-flex">
+      Sign in
+    </button>
   );
 }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { RadarData } from "@/lib/data";
 import type { Hotspot, MarketEvent, Story } from "@/lib/types";
-import { guestStore } from "@/lib/client/store";
+import { useUserState } from "@/lib/client/account";
 import { formatPct } from "@/lib/utils/format";
 import { RadarMap } from "@/components/map/radar-map";
 import { Sheet } from "@/components/ui/sheet";
@@ -25,7 +25,7 @@ export function HotspotsClient({
   events: Pick<MarketEvent, "id" | "slug" | "title" | "status" | "baseStatus" | "hotspotId" | "storyId" | "tickers" | "occurredAt">[];
 }) {
   const [selected, setSelected] = useState<string | null>(null);
-  const [guest, setGuest] = guestStore.useStore();
+  const [guest, setGuest, { requireAccount }] = useUserState();
   const toast = useToast();
   const spot = hotspots.find((h) => h.id === selected);
   const spotEvents = events.filter((e) => e.hotspotId === selected);
@@ -34,7 +34,10 @@ export function HotspotsClient({
   const follow = (id: string) => {
     const on = guest.followedStories.includes(id);
     setGuest({ followedStories: on ? guest.followedStories.filter((x) => x !== id) : [...guest.followedStories, id] });
-    toast(on ? "Stopped following story" : "Following story");
+    if (on) toast("Stopped following story");
+    else if (requireAccount("follow", "Following on this device. Create a free account to get story updates.", () => toast("Following story"))) {
+      toast("Following story");
+    }
   };
 
   return (
@@ -66,7 +69,9 @@ export function HotspotsClient({
             <article key={s.id} id={s.slug} className="scroll-mt-28 rounded-panel border border-gridline bg-glass p-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="font-display text-lg font-semibold">{s.title}</h3>
+                  <h3 className="font-display text-lg font-semibold">
+                    <Link href={`/stories/${s.slug}`} className="hover:text-signal">{s.title}</Link>
+                  </h3>
                   <p className="text-sm text-steel">{s.summary}</p>
                 </div>
                 <Button size="sm" variant={following ? "secondary" : "primary"} onClick={() => follow(s.id)} className="shrink-0">

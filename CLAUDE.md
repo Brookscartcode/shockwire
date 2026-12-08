@@ -11,6 +11,9 @@ docs/PROGRESS.md, decisions in docs/DECISIONS.md, and the visual system in docs/
 - `pnpm dev`: dev server on :3000
 - `pnpm typecheck`, `pnpm lint`, `pnpm test` (Vitest), `pnpm e2e` (Playwright and axe; needs `pnpm build` first, serves on :3100)
 - `pnpm build`: production build (Cache Components on, so every route is checked for instant navigation)
+- `pnpm db:reset` (shim, migrations, seed; refuses supabase.co), `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:seed:generate` (rebuild `supabase/seed.sql` from the mock world)
+- `pnpm test:db`: RLS and search tests against `DATABASE_URL_TEST` (reset each run). `pnpm e2e` also uses the test DB.
+- Local Postgres 16: `postgres://shockwire:shockwire@localhost:5432/shockwire` (and `shockwire_test`); secrets in `.env.local`, never committed.
 - `node scripts/screenshots.mjs <outDir> <baseUrl> <routes...>`: 390×844 and 1440×900 screenshots. Env: `SCALE`, `REDUCED`, `STEP`, `WAIT`, `FULL`.
 
 ## Rules
@@ -27,6 +30,18 @@ docs/PROGRESS.md, decisions in docs/DECISIONS.md, and the visual system in docs/
 - Motion: everything decorative switches off under `prefers-reduced-motion`, the in-app reduce-motion
   setting, or `prefers-contrast: more`.
 
+## Accounts and data (Phase 2)
+
+- Schema is Supabase-shaped: `supabase/migrations`, RLS on every table, `(select auth.uid())` in policies.
+  Locally `db/local/supabase-shim.sql` provides roles, `auth.users` and `auth.uid()`. Add a new migration;
+  never edit an applied one.
+- Server code reaches the DB only through `lib/db` (`asUser(claims)`, `asAnon`, `asService`), so RLS applies.
+  Use `asService` only for auth and jobs.
+- Auth: `lib/auth` (session cookie, `AuthAdapter`). Account writes go through `POST /api/me` with one action
+  from `lib/account/schema.ts`; add new actions there and in `lib/account/index.ts`.
+- Client: components use `useUserState()` from `lib/client/account.tsx` (guest localStorage or the account),
+  and call `requireAccount(kind, reason)` before account-worthy actions.
+
 ## Next.js 16.5 specifics (read node_modules/next/dist/docs before changing routing)
 
 - `cacheComponents` and `partialPrefetching` are on. Data functions in `lib/data` use `"use cache"` and
@@ -38,7 +53,9 @@ docs/PROGRESS.md, decisions in docs/DECISIONS.md, and the visual system in docs/
 
 ## Layout map
 
-- `app/`: routes (feed `/`, `/booming`, `/declining`, `/social`, `/profile`, `/hotspots`, `/database`, `/events/[slug]`, `/stocks/[ticker]`, `/settings`, `/methodology`), API (`/api/quotes`, `/api/search`)
-- `components/`: `shell` (top bar, tape, tab bar, rails), `feed`, `movers`, `social`, `profile`, `stock`, `event`, `map`, `ui`
-- `lib/`: `data` (cached server reads), `providers` (interfaces, plus `mock`), `feed` and `social` ranking, `impact.ts`, `client` (localStorage stores, quote polling), `utils`
-- `config/`: brand, theme, impact, feed, movers, plans, social, xp, notifications
+- `app/`: routes (feed `/`, `/booming`, `/declining`, `/social`, `/profile`, `/hotspots`, `/database`, `/events/[slug]`, `/stories/[slug]`, `/stocks/[ticker]`, `/settings`, `/methodology`, `/sign-in`, `/onboarding`, `/auth/callback`), API (`/api/quotes`, `/api/search`, `/api/events/search`, `/api/auth/*`, `/api/me`, `/api/me/export`, `/api/me/delete`)
+- `components/`: `shell` (top bar, tape, tab bar, rails), `feed`, `movers`, `social`, `profile`, `stock`, `event`, `map`, `ui`, `account`, `onboarding`, `story`, `settings`
+- `lib/`: `data` (cached server reads), `db`, `auth`, `account`, `search`, `email`, `rate-limit.ts`, `providers` (interfaces, plus `mock`), `feed` and `social` ranking, `impact.ts`, `client` (localStorage stores, quote polling), `utils`
+- `config/`: brand, theme, impact, feed, movers, plans, social, xp, notifications, auth, account, search
+- `supabase/`: migrations and generated seed; `db/local/`: local-only shim; `scripts/db/`: runner and seed generator
+- `tests/`: `unit`, `db` (RLS, search), `e2e`

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-const routes = ["/", "/booming", "/declining", "/social", "/profile", "/hotspots", "/database", "/settings", "/stocks/NVDA", "/methodology"];
+const routes = ["/", "/booming", "/declining", "/social", "/profile", "/hotspots", "/database", "/settings", "/stocks/NVDA", "/methodology", "/sign-in", "/onboarding", "/stories/gulf-energy-security"];
 
 test.describe("shell", () => {
   test("renders the brand, tape and five tabs", async ({ page }) => {
@@ -11,7 +11,7 @@ test.describe("shell", () => {
     for (const name of ["News", "Booming", "Declining", "Social", "Profile"]) {
       await expect(tabs.getByRole("link", { name: new RegExp(name) })).toBeVisible();
     }
-    await expect(page.getByText("Demo data").first()).toBeVisible();
+    await expect(page.getByText("Demo data").filter({ visible: true }).first()).toBeVisible();
   });
 
   test("tabs navigate", async ({ page }) => {

@@ -25,6 +25,34 @@
 - Charts are hand-rolled SVG. Lightweight Charts is installed for Phase 2.
 - Checkout, alerts, posting and sign-up are UI only and say so in a toast.
 
-## Phase 2: accounts and persistence (next)
+## Phase 2: accounts and persistence (done)
 
-Plain Postgres locally, with a Supabase-compatible schema and auth (see DECISIONS).
+Plain Postgres locally, with a Supabase-compatible schema and auth (see DECISIONS 9 and 13 to 20).
+
+- Schema: migrations in `supabase/migrations` (market tables, then accounts), RLS on every table, and a
+  generated seed (`supabase/seed.sql`, built from the mock world by `pnpm db:seed:generate`).
+- Auth: email magic links and a 30-day session cookie. With no email provider, the sign-in screen shows the
+  link on screen (development only). New accounts get a profile, stats, a default watchlist and
+  notification prefs from a database trigger.
+- Guests browse everything. Saving, following, voting and editing the watchlist work as a guest. The first
+  time per session each prompts for an account, and guest state is imported on first sign-in.
+- Onboarding: handle and 18+ confirmation, interests and regions, a 3 to 5 ticker watchlist, alerts. The feed
+  is then shaped by the watchlist.
+- Profiles, watchlists, saved events, story follows, prediction and sentiment votes, and notification prefs
+  persist per account. Settings has sign out, "Download my data" (JSON) and account deletion.
+- Database search runs in Postgres (trigram plus full-text), with filters in the URL, paging and the
+  free-plan window (30 days plus Greatest hits). About 10 to 30 ms on seed data; the budget is 300 ms.
+- Story pages (`/stories/[slug]`) with timeline, assets to watch and follow. Stock charts mark events.
+- Tests: 48 unit, 20 database (13 RLS, 7 search including the latency budget) and 72 e2e, including
+  sign-up, onboarding, a watchlist-shaped feed and guest import.
+
+### Known issues
+
+- Email delivery is not wired: magic links are shown on screen in development and in E2E. Resend lands in
+  Phase 5. In production without email, sign-in says accounts are unavailable.
+- Google and Apple sign-in wait for a hosted Supabase project.
+- The rate limiter is in memory, per server instance.
+- Stats (XP, streak, prediction accuracy) are stored but only recomputed by jobs from Phase 4.
+- The Floor (posts, follows, reactions) still uses guest storage until Phase 3.
+
+## Phase 3: the Floor, coach and social (next)

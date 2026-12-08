@@ -72,7 +72,7 @@ export function SearchSheet({ open, onOpenChange }: { open: boolean; onOpenChang
         {data?.stories.length ? (
           <Group title="Stories">
             {data.stories.map((s) => (
-              <Link key={s.slug} href={`/hotspots#${s.slug}`} onClick={close} className="flex min-h-12 items-center px-2 text-sm hover:bg-glass">
+              <Link key={s.slug} href={`/stories/${s.slug}`} onClick={close} className="flex min-h-12 items-center px-2 text-sm hover:bg-glass">
                 {s.title}
               </Link>
             ))}

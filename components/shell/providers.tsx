@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { applySettingsToDocument, guestStore, settingsStore, useReducedMotion } from "@/lib/client/store";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ToastProvider } from "@/components/ui/toast";
+import { AccountProvider } from "@/lib/client/account";
 
 function SettingsSync() {
   const [settings] = settingsStore.useStore();
@@ -47,7 +48,7 @@ export function Providers({ children }: { children: ReactNode }) {
           <ToastProvider>
             <SettingsSync />
             <VisitClock />
-            {children}
+            <AccountProvider>{children}</AccountProvider>
           </ToastProvider>
         </TooltipProvider>
       </Motion>

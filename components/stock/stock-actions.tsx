@@ -1,11 +1,11 @@
 "use client";
 
-import { guestStore } from "@/lib/client/store";
+import { useUserState } from "@/lib/client/account";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 
 export function StockActions({ symbol }: { symbol: string }) {
-  const [guest, setGuest] = guestStore.useStore();
+  const [guest, setGuest, { requireAccount }] = useUserState();
   const toast = useToast();
   const watching = guest.watchlist.includes(symbol);
   return (
@@ -19,8 +19,22 @@ export function StockActions({ symbol }: { symbol: string }) {
       >
         {watching ? "Remove from watchlist" : "Add to watchlist"}
       </Button>
-      <Button variant="secondary" onClick={() => toast("Alerts open with accounts.")}>Set alert</Button>
-      <Button variant="people" onClick={() => toast("Posting opens with accounts.")}>Post trade</Button>
+      <Button
+        variant="secondary"
+        onClick={() => {
+          if (requireAccount("alert", "Create a free account to set price alerts.")) toast("Price alerts arrive with notifications in a coming update.");
+        }}
+      >
+        Set alert
+      </Button>
+      <Button
+        variant="people"
+        onClick={() => {
+          if (requireAccount("post", "Create a free account to post trades on the Floor.")) toast("Posting opens with the Floor in the next update.");
+        }}
+      >
+        Post trade
+      </Button>
       <Button
         variant="secondary"
         onClick={async () => {
@@ -39,7 +53,11 @@ export function StockActions({ symbol }: { symbol: string }) {
 }
 
 export function BullBearVote({ symbol, bull }: { symbol: string; bull: number }) {
-  const [guest, setGuest] = guestStore.useStore();
+  const [guest, setGuest, { requireAccount }] = useUserState();
+  const cast = (v: "yes" | "no") => {
+    setGuest({ votes: { ...guest.votes, [key]: v } });
+    requireAccount("vote", "Vote saved on this device. Create a free account to keep your votes.");
+  };
   const key = `bb:${symbol}`;
   const vote = guest.votes[key];
   return (
@@ -51,8 +69,8 @@ export function BullBearVote({ symbol, bull }: { symbol: string; bull: number })
         </p>
       ) : (
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <Button variant="people" onClick={() => setGuest({ votes: { ...guest.votes, [key]: "yes" } })}>Bullish</Button>
-          <Button variant="people" onClick={() => setGuest({ votes: { ...guest.votes, [key]: "no" } })}>Bearish</Button>
+          <Button variant="people" onClick={() => cast("yes")}>Bullish</Button>
+          <Button variant="people" onClick={() => cast("no")}>Bearish</Button>
         </div>
       )}
     </div>

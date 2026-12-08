@@ -2,11 +2,11 @@
 
 import { Switch } from "radix-ui";
 import { useId } from "react";
-import { notificationDefaults } from "@/config/notifications";
 import { settingsStore } from "@/lib/client/store";
 import type { FxMode } from "@/lib/settings";
 import { Segmented } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils/cn";
+import { AccountSection, NotificationSettings } from "./account-settings";
 
 function Toggle({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
   const id = useId();
@@ -83,12 +83,12 @@ export function SettingsClient() {
         <Toggle label="Sounds" hint="Retro interface blips. Off by default." checked={s.sound} onChange={(sound) => set({ sound })} />
       </Group>
 
+      <Group title="Account" id="account">
+        <AccountSection />
+      </Group>
+
       <Group title="Notifications" id="notifications">
-        <p className="py-3 text-sm text-steel">
-          Push and email alerts arrive with accounts. Defaults: at most {notificationDefaults.maxPushPerDay} pushes a day,
-          quiet hours {notificationDefaults.quietHours.start} to {notificationDefaults.quietHours.end}, Daily Briefing at{" "}
-          {notificationDefaults.briefingTime} Eastern. On iPhone, add the app to your Home Screen to get push alerts.
-        </p>
+        <NotificationSettings Toggle={Toggle} />
       </Group>
 
       <Group title="About" id="about">

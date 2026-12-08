@@ -54,3 +54,9 @@ export const launchOffers = {
   foundingMember: { plan: "pro" as const, annual: 69, seats: 500 },
   studentDiscountPct: 50,
 };
+
+/** Event database access for plans with a limited window: recent events plus a curated set of "Greatest hits". */
+export const archiveAccess = {
+  greatestHitsMinImpact: 4,
+  pageSize: 30,
+} as const;

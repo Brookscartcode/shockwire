@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { MarketEvent } from "@/lib/types";
-import { guestStore } from "@/lib/client/store";
+import { useAccount, useUserState } from "@/lib/client/account";
 import { cn } from "@/lib/utils/cn";
 import { formatCompact } from "@/lib/utils/format";
 import { PixelIcon, type PixelIconName } from "@/components/icons/pixel";
@@ -51,7 +51,8 @@ const SAMPLE_COMMENTS = [
 
 /** React, comment, save, share and follow story. Guest actions stay on this device until sign-in. */
 export function ActionRail({ event }: { event: MarketEvent }) {
-  const [guest, setGuest] = guestStore.useStore();
+  const [guest, setGuest, { requireAccount, signedIn }] = useUserState();
+  const { openAuth } = useAccount();
   const toast = useToast();
   const [comments, setComments] = useState(false);
   const reacted = guest.reactions[event.id] === "fire";
@@ -96,7 +97,10 @@ export function ActionRail({ event }: { event: MarketEvent }) {
         active={saved}
         onClick={() => {
           setGuest({ savedEvents: toggle(guest.savedEvents, event.id) });
-          toast(saved ? "Removed from saved" : "Event saved");
+          if (saved) toast("Removed from saved");
+          else if (requireAccount("save", "Saved on this device. Create a free account to keep your saves everywhere.", () => toast("Saved on this device"))) {
+            toast("Event saved");
+          }
         }}
       />
       <RailButton icon="share" label="Share" onClick={share} />
@@ -107,7 +111,10 @@ export function ActionRail({ event }: { event: MarketEvent }) {
           active={following}
           onClick={() => {
             setGuest({ followedStories: toggle(guest.followedStories, event.storyId!) });
-            toast(following ? "Stopped following story" : "Following story");
+            if (following) toast("Stopped following story");
+            else if (requireAccount("follow", "Following on this device. Create a free account to get story updates.", () => toast("Following story"))) {
+              toast("Following story");
+            }
           }}
         />
       ) : null}
@@ -125,10 +132,23 @@ export function ActionRail({ event }: { event: MarketEvent }) {
           ))}
         </ul>
         <div className="sticky bottom-0 -mx-5 mt-2 border-t border-gridline bg-glass-raised px-5 py-3">
-          <p className="mb-2 text-sm text-steel">Sign up to join the conversation. It takes about a minute.</p>
-          <Button variant="people" className="w-full" onClick={() => toast("Sign-up isn't connected in this demo yet.")}>
-            Sign up to comment
-          </Button>
+          {signedIn ? (
+            <p className="text-sm text-steel">Comments open with the Floor in the next update. These are sample comments.</p>
+          ) : (
+            <>
+              <p className="mb-2 text-sm text-steel">Sign up to join the conversation. It takes about a minute.</p>
+              <Button
+                variant="people"
+                className="w-full"
+                onClick={() => {
+                  setComments(false);
+                  openAuth("Create a free account to comment and react.");
+                }}
+              >
+                Sign up to comment
+              </Button>
+            </>
+          )}
         </div>
       </Sheet>
     </div>

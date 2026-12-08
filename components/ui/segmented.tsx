@@ -36,7 +36,7 @@ export function Segmented<T extends string>({
   const bar = "after:absolute after:inset-x-2 after:bottom-1 after:h-0.5 after:rounded-full after:bg-signal after:shadow-glow after:content-['']";
   const content = options.map((o) => {
     const active = o.value === value;
-    const cls = cn(base, active ? cn("bg-glass-raised text-ice", bar) : "text-steel hover:text-ice");
+    const cls = cn(base, "whitespace-nowrap", active ? cn("bg-glass-raised text-ice", bar) : "text-steel hover:text-ice");
     if (isNav)
       return (
         <Link key={o.value} href={o.href!} aria-current={active ? "page" : undefined} className={cls}>

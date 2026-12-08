@@ -18,10 +18,12 @@ Short records of choices that aren't obvious from the code.
 6. **Cache Components snapshots.** Data reads are `"use cache"` with `cacheLife("minutes")`. Pages
    prerender and revalidate each minute. Live prices poll `/api/quotes` every 15 seconds through one shared
    query per screen.
-7. **Database search is client-side in Phase 1.** The archive is small, so filtering runs in the browser.
-   It moves to Postgres full-text search in Phase 2.
-8. **Guest state in localStorage until Phase 2.** Watchlist, saves, votes and settings live in
-   `sw:guest` and `sw:settings`. Sign-up migrates them.
+7. **Database search: Postgres with an in-memory fallback.** `lib/search/events.ts` uses pg_trgm word
+   similarity (threshold in `config/search.ts`, set per query) plus a websearch tsvector. With no
+   `DATABASE_URL` it searches the mock world in memory with the same filters, so the app still runs keyless.
+8. **Guest state in localStorage, imported on sign-in.** Watchlist, saves, votes and settings live in
+   `sw:guest` and `sw:settings`. On first sign-in the client sends one `import` action, which merges
+   (never overwrites) inside savepoints, then clears the guest store.
 9. **Phase 2 database: plain Postgres, Supabase-compatible** (per the owner's direction). The schema will use
    a `public` schema with `auth.users`-shaped user ids (uuid), row-level-security policies written in the
    Supabase style, and auth behind an interface, so switching to a hosted Supabase project needs no rework.
@@ -30,3 +32,24 @@ Short records of choices that aren't obvious from the code.
     Lightweight Charts arrives with real candles.
 12. **Shared constants out of client modules.** Values exported from `"use client"` files reach the
     server as client references, so shared settings live in `lib/settings.ts`.
+13. **Supabase shim for local Postgres.** `db/local/supabase-shim.sql` recreates the parts of Supabase the
+    schema relies on: the `anon`, `authenticated` and `service_role` roles, `auth.users`, `auth.uid()`,
+    `auth.jwt()` and `auth.role()` reading `request.jwt.claims`. Requests run as `set local role
+    authenticated` with the claims set (`lib/db` `asUser`, `asAnon`, `asService`), so RLS behaves as on
+    Supabase. On a hosted project, skip the shim and apply `supabase/migrations` as-is.
+14. **Local magic-link auth behind an adapter.** `lib/auth/adapter.ts` stores hashed one-time tokens in
+    `auth.magic_links` and signs an HS256 session JWT with Supabase-shaped claims. Switching to Supabase
+    means a second `AuthAdapter` built on `@supabase/ssr`; routes and RLS don't change.
+15. **Private profile data in its own table.** `profiles` is public (handle, avatar, plan); interests,
+    regions, the 18+ confirmation and onboarding time live in `profile_private`, readable only by the owner.
+    Owners can update only handle, display name, bio and avatar (column grants), never plan or role.
+16. **Prompt once, then let guests continue.** Each guest action kind prompts for an account once per
+    session; skipping keeps the action locally with a short toast.
+17. **Free-plan archive window.** Free accounts and guests search the last 30 days plus "Greatest hits"
+    (impact 4 and up, `config/plans.ts`). Locked results are counted and shown as an upsell.
+18. **In-memory rate limiting for now.** Fixed windows per IP and email (`config/auth.ts`). Moves to a shared
+    store when the app runs on more than one instance.
+19. **Stats are written by jobs.** `user_stats` is readable by everyone and writable only by the service role;
+    Phase 4 jobs recompute XP, streaks and accuracy so clients can't award themselves points.
+20. **E2E flag.** `E2E=1` lets a production build return dev magic links, use a non-secure cookie on
+    localhost and run without `AUTH_SECRET` (Playwright passes a test secret). Never set it in a deployment.

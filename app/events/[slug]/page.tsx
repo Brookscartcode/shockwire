@@ -111,7 +111,7 @@ async function EventBody({ params }: { params: PageProps<"/events/[slug]">["para
       {story ? (
         <section aria-labelledby="story">
           <SectionTitle id="story" className="mb-2">Part of a story</SectionTitle>
-          <Link href={`/hotspots#${story.slug}`} className="block rounded-panel border border-gridline bg-glass p-4 hover:bg-glass-raised">
+          <Link href={`/stories/${story.slug}`} className="block rounded-panel border border-gridline bg-glass p-4 hover:bg-glass-raised">
             <span className="block font-semibold">{story.title}</span>
             <span className="block text-sm text-steel">{story.summary}</span>
           </Link>

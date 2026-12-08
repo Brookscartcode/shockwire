@@ -1,7 +1,7 @@
 import { Segmented } from "@/components/ui/segmented";
 import { DemoBadge } from "@/components/ui/badges";
 
-export function NewsHeader({ current }: { current: "feed" | "hotspots" | "database" }) {
+export function NewsHeader({ current, demoBadge = true }: { current: "feed" | "hotspots" | "database"; demoBadge?: boolean }) {
   return (
     <div className="flex h-14 items-center gap-3 px-3 sm:px-4">
       <Segmented
@@ -14,7 +14,11 @@ export function NewsHeader({ current }: { current: "feed" | "hotspots" | "databa
           { value: "database", label: "Database", href: "/database" },
         ]}
       />
-      <DemoBadge className="ml-auto hidden sm:inline-flex" />
+      {demoBadge && (
+        <span className="ml-auto hidden sm:block">
+          <DemoBadge />
+        </span>
+      )}
     </div>
   );
 }

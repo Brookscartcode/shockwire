@@ -5,7 +5,8 @@ import { categories, feedFilterChips, prefetchAhead, regions, type CategoryId } 
 import type { FeedSnapshot, RadarData } from "@/lib/data";
 import { buildFeedItems, type FeedItem } from "@/lib/feed/items";
 import { rankForYou } from "@/lib/feed/rank";
-import { guestStore, useReducedMotion } from "@/lib/client/store";
+import { useReducedMotion } from "@/lib/client/store";
+import { useUserState } from "@/lib/client/account";
 import { cn } from "@/lib/utils/cn";
 import { FilterChip } from "@/components/ui/chip";
 import { Sheet } from "@/components/ui/sheet";
@@ -54,7 +55,7 @@ function usePreviousVisit(): number | null | undefined {
 }
 
 export function FeedClient({ snapshot, radar }: { snapshot: FeedSnapshot; radar: RadarData }) {
-  const [guest] = guestStore.useStore();
+  const [guest] = useUserState();
   const reduced = useReducedMotion();
   const [state, setStateRaw] = useState<FeedState>({ filter: "for_you", region: null, minImpact: 1 });
   const [filtersOpen, setFiltersOpen] = useState(false);

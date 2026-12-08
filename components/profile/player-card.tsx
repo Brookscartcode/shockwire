@@ -11,12 +11,12 @@ export function PlayerCard({ user, label = "Player", showStats = true }: { user:
   const next = xpForLevel(Math.min(maxLevel, user.level + 1));
   const pct = next > floor ? Math.round(((user.xp - floor) / (next - floor)) * 100) : 100;
   return (
-    <section aria-label={`${label} card for @${user.handle}`} className="relative border-2 border-double border-signal/60 bg-glass p-4 [box-shadow:inset_0_0_0_3px_var(--void),inset_0_0_0_4px_var(--gridline)]">
+    <section aria-label={user.handle ? `${label} card for @${user.handle}` : `${label} card`} className="relative border-2 border-double border-signal/60 bg-glass p-4 [box-shadow:inset_0_0_0_3px_var(--void),inset_0_0_0_4px_var(--gridline)]">
       <p className="readout absolute -top-3 left-4 bg-void px-2 text-lg leading-none text-signal">{label}</p>
       <div className="flex items-center gap-4">
-        <PixelAvatar seed={user.avatar} size={72} label={`@${user.handle}'s avatar`} />
+        <PixelAvatar seed={user.avatar} size={72} label={user.handle ? `@${user.handle}'s avatar` : "Your avatar"} />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-display text-xl font-bold">@{user.handle}</p>
+          <p className="truncate font-display text-xl font-bold">{user.handle ? `@${user.handle}` : "No handle yet"}</p>
           <p className="text-sm text-steel">{user.displayName}</p>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <PlanBadge plan={user.plan} />

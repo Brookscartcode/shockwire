@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { guestStore } from "@/lib/client/store";
+import { useAccount, useUserState } from "@/lib/client/account";
+import type { AccountUser } from "@/lib/account/schema";
 import type { MarketEvent, UserProfile } from "@/lib/types";
 import { badgeCatalog } from "@/lib/providers/mock/social";
 import { Segmented } from "@/components/ui/segmented";
@@ -23,7 +24,10 @@ export function ProfileClient({
   events: Pick<MarketEvent, "id" | "slug" | "title" | "tickers" | "prediction">[];
   tickers: { symbol: string; name: string; price: number; changePct: number }[];
 }) {
-  const [guest, setGuest] = guestStore.useStore();
+  const [guest, setGuest, { signedIn, accountsAvailable }] = useUserState();
+  const { me, openAuth, signOut } = useAccount();
+  const user = me?.user ?? null;
+  const card = user ? toProfile(user, guestProfile) : guestProfile;
   const [section, setSection] = useState<Section>("watchlist");
   const [query, setQuery] = useState("");
   const toast = useToast();
@@ -45,13 +49,33 @@ export function ProfileClient({
 
   return (
     <div className="space-y-5">
-      <PlayerCard user={guestProfile} label="Player 1" showStats />
-      <div className="rounded-panel border border-magenta/40 bg-glass p-4">
-        <p className="text-sm">You&apos;re browsing as a guest. Your watchlist, saves and votes stay on this device until you sign up.</p>
-        <Button variant="people" className="mt-3 w-full" onClick={() => toast("Sign-up isn't connected in this demo yet.")}>
-          Create free account
-        </Button>
-      </div>
+      <PlayerCard user={card} label="Player 1" showStats />
+      {signedIn && user ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-gridline bg-glass p-4">
+          <p className="min-w-0 text-sm text-steel">
+            Signed in as <span className="break-all text-ice">{user.email}</span>
+          </p>
+          {!me?.state?.onboarded ? (
+            <ButtonLink href="/onboarding" variant="primary" size="sm">
+              Finish setup
+            </ButtonLink>
+          ) : null}
+          <Button variant="ghost" size="sm" onClick={() => signOut().then(() => toast("Signed out"))}>
+            Sign out
+          </Button>
+        </div>
+      ) : (
+        <div className="rounded-panel border border-magenta/40 bg-glass p-4">
+          <p className="text-sm">You&apos;re browsing as a guest. Your watchlist, saves and votes stay on this device until you sign up.</p>
+          {accountsAvailable ? (
+            <Button variant="people" className="mt-3 w-full" onClick={() => openAuth("Create a free account to keep your watchlist, saves and votes.")}>
+              Create free account or sign in
+            </Button>
+          ) : (
+            <p className="mt-2 text-xs text-steel">Accounts aren&apos;t switched on for this server yet.</p>
+          )}
+        </div>
+      )}
 
       <Segmented
         label="Profile sections"
@@ -192,4 +216,23 @@ export function ProfileClient({
       </ButtonLink>
     </div>
   );
+}
+
+function toProfile(u: AccountUser, base: UserProfile): UserProfile {
+  const joined = Math.max(0, Math.floor((Date.now() - Date.parse(u.createdAt)) / 86_400_000));
+  const accuracy = u.stats.predictionsMade ? Math.round((u.stats.predictionsCorrect / u.stats.predictionsMade) * 100) : 0;
+  return {
+    ...base,
+    id: u.id,
+    handle: u.handle ?? "",
+    displayName: u.displayName ?? (u.handle ? u.handle : "Finish setup to pick a handle"),
+    avatar: u.avatarSeed,
+    bio: u.bio ?? "",
+    xp: u.stats.xp,
+    level: u.stats.level,
+    streak: u.stats.streak,
+    plan: u.plan,
+    joinedDaysAgo: joined,
+    stats: { ...base.stats, predictionAccuracy: accuracy },
+  };
 }

@@ -1,13 +1,13 @@
 "use client";
 
 import type { PredictionQuestion } from "@/lib/types";
-import { guestStore } from "@/lib/client/store";
+import { useUserState } from "@/lib/client/account";
 import { cn } from "@/lib/utils/cn";
 import { shortDate } from "@/lib/utils/format";
 
 /** Price-only prediction. No money, no prizes: correct calls earn XP. */
 export function PredictionCard({ prediction }: { prediction: PredictionQuestion }) {
-  const [guest, setGuest] = guestStore.useStore();
+  const [guest, setGuest, { requireAccount }] = useUserState();
   const vote = guest.votes[prediction.id];
   const yes = vote ? Math.round((prediction.yesPct * prediction.votes + (vote === "yes" ? 100 : 0)) / (prediction.votes + 1)) : prediction.yesPct;
 
@@ -31,7 +31,10 @@ export function PredictionCard({ prediction }: { prediction: PredictionQuestion 
             <button
               key={v}
               type="button"
-              onClick={() => setGuest({ votes: { ...guest.votes, [prediction.id]: v } })}
+              onClick={() => {
+                setGuest({ votes: { ...guest.votes, [prediction.id]: v } });
+                requireAccount("vote", "Vote saved on this device. Create a free account so correct calls earn XP.");
+              }}
               className={cn("min-h-11 rounded-panel border border-steel text-sm font-semibold capitalize hover:bg-glass-raised")}
             >
               {v === "yes" ? "Yes" : "No"}

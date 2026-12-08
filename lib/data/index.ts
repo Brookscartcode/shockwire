@@ -275,3 +275,22 @@ export async function listEventSlugs() {
   cacheLife("hours");
   return getWorld(Date.now()).events.map((e) => e.slug);
 }
+
+export async function listStorySlugs() {
+  "use cache";
+  cacheLife("max");
+  return stories.map((s) => s.slug);
+}
+
+/** A developing story: its summary, the assets to watch and every event in it, newest first. */
+export async function getStory(slug: string) {
+  "use cache";
+  cacheLife("minutes");
+  const story = stories.find((s) => s.slug === slug || s.id === slug) ?? null;
+  if (!story) return null;
+  const world = getWorld(Date.now());
+  const events = world.events.filter((e) => e.storyId === story.id).sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
+  const hotspot = story.hotspotId ? (hotspots.find((h) => h.id === story.hotspotId) ?? null) : null;
+  const quotes = story.assetsToWatch.map((s) => world.quotes.get(s)).filter((q): q is NonNullable<typeof q> => Boolean(q));
+  return { story, events, hotspot, quotes, now: world.now };
+}

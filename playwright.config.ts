@@ -26,5 +26,11 @@ export default defineConfig({
     port,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    env: {
+      // E2E lets the production build hand out sign-in links on screen, as development does.
+      E2E: "1",
+      DATABASE_URL: process.env.DATABASE_URL_E2E ?? process.env.DATABASE_URL_TEST ?? "postgres://shockwire:shockwire@localhost:5432/shockwire_test",
+      AUTH_SECRET: process.env.AUTH_SECRET ?? "e2e-secret-e2e-secret-e2e-secret-0123",
+    },
   },
 });

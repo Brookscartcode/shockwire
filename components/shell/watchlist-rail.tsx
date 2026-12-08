@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { guestStore } from "@/lib/client/store";
+import { useUserState } from "@/lib/client/account";
 import { useLiveQuotes } from "@/lib/client/quotes";
 import { formatPrice } from "@/lib/utils/format";
 import { Move } from "@/components/ui/move";
@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 /** Watchlist with mini quotes. Guest watchlist lives in localStorage until sign-in (Phase 2). */
 export function WatchlistRail({ initial }: { initial: { symbol: string; name: string; price: number; changePct: number }[] }) {
-  const [guest] = guestStore.useStore();
+  const [guest] = useUserState();
   const symbols = guest.watchlist;
   const { data, isError } = useLiveQuotes(symbols);
   const names = new Map(initial.map((i) => [i.symbol, i.name]));
