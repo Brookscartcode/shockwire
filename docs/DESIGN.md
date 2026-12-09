@@ -1,7 +1,9 @@
 # SHOCKWIRE design sheet
 
-The concept is a **signal room**: a Cold War situation room crossed with a 1980s arcade cabinet,
-built with modern precision. Retro is the seasoning; clear data is the meal. Dark theme only.
+The concept is a **signal room**, restyled in December 2026 to a two-color palette: **forest and mint**.
+Deep forest-green surfaces carry everything; mint is the one accent. Every other hue is a soft tint that
+stays in that family. One modern typeface (Onest) everywhere, Geist Mono only for readouts. No glow,
+no scanlines by default. Dark theme only.
 
 This file is the contract for every screen. `BUILD_PROMPT.md` section 2 is the source; where the two
 differ, the build prompt wins and this file gets fixed.
@@ -14,19 +16,19 @@ and so on.
 
 | Token | Hex | Its one job | Tailwind |
 |---|---|---|---|
-| `--void` | `#000000` | Page background (CRT glass) | `bg-void` |
-| `--glass` | `#071A21` | Panels and surfaces | `bg-glass` |
-| `--glass-raised` | `#0D2630` | Sheets, modals, pressed/hover | `bg-glass-raised` |
-| `--gridline` | `#12404D` | Decorative dividers, chart grids only | `border-gridline` |
-| `--ice` | `#E8FBFF` | Primary text | `text-ice` |
-| `--steel` | `#8AA5B0` | Secondary text; form-field borders | `text-steel` |
-| `--signal` | `#00E5FF` | Brand, active tab, links, focus, impact 1–2 | `text-signal` |
-| `--amber` | `#FFB000` | Developing, warnings, impact 3 | `text-amber` |
-| `--sunset` | `#FF6A1F` | Breaking, impact 4–5 | `text-sunset` |
-| `--magenta` | `#FF4F9A` | People: Social tab, reactions, comments | `text-magenta` |
-| `--violet` | `#9D74FF` | Paid plans and upgrade moments only | `text-violet` |
-| `--up` | `#3DFF8C` | Price up (`#4DA3FF` in colorblind mode) | `text-up` |
-| `--down` | `#FF4D6A` | Price down (`#FF9F1C` in colorblind mode) | `text-down` |
+| `--void` | `#0B231C` | Page background | `bg-void` |
+| `--glass` | `#0F2C23` | Panels and surfaces | `bg-glass` |
+| `--glass-raised` | `#15392D` | Sheets, modals, pressed/hover | `bg-glass-raised` |
+| `--gridline` | `#21503F` | Decorative dividers, chart grids only | `border-gridline` |
+| `--ice` | `#EAFFF4` | Primary text | `text-ice` |
+| `--steel` | `#A3C7B6` | Secondary text; form-field borders | `text-steel` |
+| `--signal` | `#7CF5C0` | Brand (mint), active tab, links, focus, impact 1–2 | `text-signal` |
+| `--amber` | `#F2D88C` | Developing, warnings, impact 3 | `text-amber` |
+| `--sunset` | `#FFAB8A` | Breaking, impact 4–5 | `text-sunset` |
+| `--magenta` | `#C2F8E0` | People: Social tab, reactions, comments | `text-magenta` |
+| `--violet` | `#DCF7A6` | Paid plans and upgrade moments only | `text-violet` |
+| `--up` | `#6FE8A6` | Price up (`#8CC8FF` in colorblind mode) | `text-up` |
+| `--down` | `#FFA99C` | Price down (`#FFB35C` in colorblind mode) | `text-down` |
 
 Rules we enforce in code:
 
@@ -34,10 +36,10 @@ Rules we enforce in code:
 - Direction always carries ▲/▼ and +/− (`<Move>` renders both; colorblind mode only swaps hues).
 - `tests/unit/contrast.test.ts` checks every text and accent color against `--glass` and `--glass-raised`
   at 4.5:1.
-- Glow (`--glow: 0 0 12px rgb(0 229 255 / .35)`) appears only on focus rings, the active tab and live dots.
+- Glow is now a soft mint ring (`--glow: 0 0 0 3px rgb(124 245 192 / .22)`), only on focus rings, the active tab and live dots.
   Panels never get drop shadows.
 
-Radius: `--r-panel: 2px` (panels, rows), `--r-sheet: 14px` (bottom sheets, modals), `9999px` (chips and
+Radius: `--r-panel: 12px` (panels, rows), `--r-sheet: 20px` (bottom sheets, modals), `9999px` (chips and
 toggles only).
 
 Spacing is a 4px grid. Hairline dividers are 1px `--gridline`.
@@ -46,9 +48,9 @@ Spacing is a 4px grid. Hairline dividers are 1px `--gridline`.
 
 | Family | Weights | Used for |
 |---|---|---|
-| Chakra Petch (`font-display`) | 600, 700 | Headlines, big prices, section titles, 18px and up |
-| IBM Plex Sans (`font-sans`) | 400, 500, 600 | Body, UI, every other number (`tabular-nums` on by default) |
-| VT323 (`font-readout`) | 400 | Ticker tape, impact number, leaderboard tables, and nothing else. Uppercase lives only here |
+| Onest (`font-display`) | 600, 700 | Headlines, big prices, section titles, 18px and up |
+| Onest (`font-sans`) | 400, 500, 600 | Body, UI, every other number (`tabular-nums` on by default) |
+| Geist Mono (`font-readout`) | 500, 600 | Ticker tape, tickers, impact number, leaderboard tables, and nothing else. Uppercase lives only here. `font-size-adjust: 0.4` keeps the old VT323 sizes |
 
 Scale (major third), as Tailwind sizes: `text-xs` 12, `text-sm` 14, `text-base` 16, `text-lg` 20,
 `text-xl` 25, `text-2xl` 31, `text-3xl` 39, `text-4xl` 49. Event headline: `clamp(28px, 7vw, 44px)`
@@ -172,7 +174,7 @@ At 768px the left rail is hidden; at 1024px+ both rails show.
   line that swaps item every 4s.
 - Impact meter: five segments; colors per level; level 5 pulses (2.4s), not under reduced motion. Label
   "Impact 4 of 5", tooltip explains predicted vs measured.
-- Screen effects: `data-fx="off|subtle|full"` on `<html>`. Subtle = 4% scanlines + vignette. Full adds a
+- Screen effects: `data-fx="off|subtle|full"` on `<html>`, default off. Subtle = 4% scanlines + vignette. Full adds a
   slow roll and bloom. Forced off by `prefers-reduced-motion` and `prefers-contrast: more`.
 - Radar: dotted world map (d3-geo, Natural Earth 110m via world-atlas), blips cyan/amber, conic sweep.
 - Price flash: 15% `--up`/`--down` background for 600ms when a value changes.

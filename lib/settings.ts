@@ -9,12 +9,12 @@ export interface DisplaySettings {
 }
 
 export const SETTINGS_KEY = "sw:settings";
-export const defaultSettings: DisplaySettings = { fx: "subtle", motion: "system", colorblind: false, sound: false };
+export const defaultSettings: DisplaySettings = { fx: "off", motion: "system", colorblind: false, sound: false };
 
 /** Inline, pre-paint script: applies saved display settings before first paint (no flash). */
 export const settingsBootScript = `(function(){try{var s=JSON.parse(localStorage.getItem(${JSON.stringify(
   SETTINGS_KEY,
-)})||"{}");var d=document.documentElement;d.dataset.fx=s.fx||"subtle";d.dataset.motion=s.motion||"system";d.dataset.cb=s.colorblind?"on":"off";}catch(e){}})()`;
+)})||"{}");var d=document.documentElement;d.dataset.fx=s.fx||"off";d.dataset.motion=s.motion||"system";d.dataset.cb=s.colorblind?"on":"off";}catch(e){}})()`;
 
 export interface GuestState {
   watchlist: string[];
