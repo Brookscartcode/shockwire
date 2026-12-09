@@ -5,7 +5,7 @@ import { useId, useState } from "react";
 import { notificationDefaults } from "@/config/notifications";
 import type { AccountUser, MeResponse } from "@/lib/account/schema";
 import { postAction, useAccount } from "@/lib/client/account";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
 
@@ -64,9 +64,17 @@ export function NotificationSettings({ Toggle }: { Toggle: (p: { label: string; 
           className="min-h-11 rounded-panel border border-gridline bg-glass px-2 text-ice"
         />
       </div>
+      <div className="flex flex-wrap gap-2 py-2">
+        <ButtonLink href="/notifications" variant="secondary" size="sm">
+          Open notifications
+        </ButtonLink>
+        <ButtonLink href="/briefing" variant="ghost" size="sm">
+          Today&apos;s briefing
+        </ButtonLink>
+      </div>
       <p className="py-3 text-xs text-steel">
-        Alerts start sending in a coming update. At most {user.prefs.dailyPushCap} pushes a day. On iPhone, add the app to your Home Screen to get
-        push alerts.
+        At most {user.prefs.dailyPushCap} pushes a day, never in quiet hours. Turn on push from Notifications. On iPhone, add the app to your Home
+        Screen to get push alerts.
       </p>
     </>
   );

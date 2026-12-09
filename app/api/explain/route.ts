@@ -4,6 +4,8 @@ import { getSession } from "@/lib/auth/session";
 import { planFor } from "@/lib/billing";
 import { paywallReasons } from "@/lib/billing/entitlements";
 import { countDaily } from "@/lib/billing/usage";
+import { aiConfigured } from "@/lib/ai/client";
+import { explainMove } from "@/lib/ai/explain";
 import { getStock } from "@/lib/data";
 import { hasDatabase } from "@/lib/db";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
@@ -18,13 +20,21 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Give a ticker." }, { status: 400 });
   const stock = await getStock(parsed.data.symbol);
   if (!stock) return NextResponse.json({ error: "We don't track that ticker." }, { status: 404 });
-  if (!stock.why) return NextResponse.json({ explainer: null });
+  const useAi = aiConfigured();
+  if (!stock.why && !useAi) return NextResponse.json({ explainer: null });
   const session = hasDatabase() ? await getSession() : null;
   const plan = await planFor(session);
   const usage = await countDaily({ feature: "explainer", key: parsed.data.symbol, plan, userId: session?.userId ?? null, viewer: await viewerKey(session) });
   if (!usage.allowed) return NextResponse.json({ error: paywallReasons.explainers, paywall: "explainers", used: usage.used, limit: usage.limit }, { status: 402 });
+  // The AI explainer when a key is set (cites only tagged headlines); otherwise the rule-based line.
+  const ai = useAi ? await explainMove(parsed.data.symbol) : null;
+  const explainer = ai
+    ? { summary: ai.summary, status: ai.status, drivers: ai.drivers.map((d) => ({ type: d.type, text: d.text })), marketContext: ai.market_context, sources: ai.sources, isAi: true }
+    : stock.why
+      ? { summary: stock.why.summary, isAi: false }
+      : null;
   return NextResponse.json(
-    { explainer: { summary: stock.why.summary }, used: usage.used, limit: Number.isFinite(usage.limit) ? usage.limit : null },
+    { explainer, used: usage.used, limit: Number.isFinite(usage.limit) ? usage.limit : null },
     { headers: { "Cache-Control": "private, no-store" } },
   );
 }

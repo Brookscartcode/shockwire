@@ -9,11 +9,11 @@ export default function MethodologyPage() {
       <h1 className="font-display text-3xl font-bold">How we measure impact</h1>
       <section className="measure space-y-2">
         <h2 className="font-display text-lg font-semibold">Event time and baseline</h2>
-        <p>Each event has a time in UTC, mapped onto the exchange calendar, including holidays and half days. The baseline is the last regular-session close before the event. If the event lands during market hours, we also show the intraday move from the event to the close.</p>
+        <p>Each event has a time in UTC, mapped onto the exchange calendar, including holidays, half days and unscheduled closures. The baseline is the last regular-session close before the event. If the event lands during market hours, we also show the intraday move from the event to the close.</p>
       </section>
       <section className="measure space-y-2">
         <h2 className="font-display text-lg font-semibold">Windows</h2>
-        <p>We measure the first session after the event, then 1, 5 and 20 trading days later. Raw return is the price divided by the baseline, minus one. Market-adjusted return subtracts the S&amp;P 500 (SPY) return over the same window. Elite members also see a beta-adjusted return that uses a 120-trading-day beta against SPY measured before the event.</p>
+        <p>We measure the first session after the event, then 1, 5 and 20 trading days later. Raw return is the price divided by the baseline, minus one. Market-adjusted return subtracts the S&amp;P 500 (SPY) return over the same window. Elite members also see a beta-adjusted return that uses a 120-trading-day beta against SPY measured before the event. Every measured reaction keeps its baseline and closing prices and dates, so you can check it by hand.</p>
       </section>
       <section className="measure space-y-2">
         <h2 className="font-display text-lg font-semibold">Measured impact levels</h2>

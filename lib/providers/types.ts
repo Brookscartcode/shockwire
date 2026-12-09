@@ -28,6 +28,16 @@ export interface MoverQuery {
 
 export type CandleRange = "1D" | "5D" | "1M" | "6M" | "1Y" | "5Y";
 
+/** One regular session, split- and dividend-adjusted. `date` is the exchange-local session date. */
+export interface DailyBar {
+  date: string;
+  o: number;
+  h: number;
+  l: number;
+  c: number;
+  v: number;
+}
+
 export interface MarketDataProvider {
   readonly id: string;
   readonly isMock: boolean;
@@ -39,6 +49,10 @@ export interface MarketDataProvider {
   listTickers(): Promise<Ticker[]>;
   getEarningsDate(symbol: string): Promise<string | null>;
   getMarketStatus(): Promise<{ open: boolean; label: string }>;
+  /** Daily session bars between two exchange-local dates (inclusive), oldest first. Empty when unknown. */
+  getDailyBars(symbol: string, from: string, to: string): Promise<DailyBar[]>;
+  /** Whether the prices are real history (impacts and backfills are only computed from real history). */
+  readonly hasRealHistory: boolean;
 }
 
 export interface NewsArticle {
@@ -50,6 +64,12 @@ export interface NewsArticle {
   published_at: string;
   tickers?: string[];
   image_url?: string;
+  /** Publisher domain, when the provider gives one (used to match the sources reputation list). */
+  source_domain?: string;
+  /** Provider entity tags with a 0–1 match score, when available. */
+  entities?: { symbol: string; score: number }[];
+  /** Sample articles are never presented as real news. */
+  is_sample?: boolean;
 }
 
 export interface NewsProvider {

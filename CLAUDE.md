@@ -12,6 +12,7 @@ docs/PROGRESS.md, decisions in docs/DECISIONS.md, and the visual system in docs/
 - `pnpm typecheck`, `pnpm lint`, `pnpm test` (Vitest), `pnpm e2e` (Playwright and axe; needs `pnpm build` first, serves on :3100)
 - `pnpm build`: production build (Cache Components on, so every route is checked for instant navigation)
 - `pnpm db:reset` (shim, migrations, seed; refuses supabase.co), `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:seed:generate` (rebuild `supabase/seed.sql` from the mock world)
+- `pnpm jobs <name|all|list>`: run scheduled jobs locally (ingest, movers, alerts, impacts, briefing, predictions, stats, backfill)
 - `pnpm test:db`: RLS and search tests against `DATABASE_URL_TEST` (reset each run). `pnpm e2e` also uses the test DB.
 - Local Postgres 16: `postgres://shockwire:shockwire@localhost:5432/shockwire` (and `shockwire_test`); secrets in `.env.local`, never committed.
 - `node scripts/screenshots.mjs <outDir> <baseUrl> <routes...>`: 390×844 and 1440×900 screenshots. Env: `SCALE`, `REDUCED`, `STEP`, `WAIT`, `FULL`.
@@ -68,6 +69,19 @@ docs/PROGRESS.md, decisions in docs/DECISIONS.md, and the visual system in docs/
   Affiliates: `lib/affiliates`, `/api/affiliate/*`, `components/affiliates/partner-links.tsx`.
   Feature flags (`ads`, `affiliates`, `referrals`): `lib/flags.ts`, rows in `feature_flags`.
 
+## Data and intelligence (Phase 5)
+
+- Providers: Massive (`MASSIVE_API_KEY`) and Marketaux (`MARKETAUX_API_KEY`), chosen in `lib/providers/index.ts`;
+  demo world otherwise (`PROVIDERS=mock` forces it). Settings in `config/providers.ts`. The ticker universe is the
+  `tickers` table: never save a symbol that isn't in it.
+- Ingestion: `lib/ingest` (classify with AI or `rules.ts`, `validate.ts` guardrails, pure `cluster.ts`, DB `pipeline.ts`).
+  Thresholds in `config/ingest.ts`. Prompts in `lib/ai/prompts` (classify, explain, briefing).
+- Impacts: pure `lib/reactions/compute.ts` on daily bars with `lib/market/calendar.ts`; job in `lib/jobs/impacts.ts`.
+  Never type reaction numbers; the backfill list is `config/backfill.ts`.
+- Jobs: `lib/jobs` registry, `/api/jobs/[job]` (Bearer `CRON_SECRET`), `pnpm jobs <name|all|list>`. See docs/JOBS.md.
+- Notifications: `notify()` in `lib/notifications` (in-app + push + email with dedupe keys); rules in `policy.ts`,
+  event fan-out in `fanout.ts`. Award XP only through `awardOnce()` (the `xp_ledger`).
+
 ## Next.js 16.5 specifics (read node_modules/next/dist/docs before changing routing)
 
 - `cacheComponents` and `partialPrefetching` are on. Data functions in `lib/data` use `"use cache"` and
@@ -79,7 +93,7 @@ docs/PROGRESS.md, decisions in docs/DECISIONS.md, and the visual system in docs/
 
 ## Layout map
 
-- `app/`: routes (feed `/`, `/booming`, `/declining`, `/social`, `/profile`, `/hotspots`, `/database`, `/events/[slug]`, `/stories/[slug]`, `/stocks/[ticker]`, `/settings`, `/methodology`, `/sign-in`, `/onboarding`, `/auth/callback`, `/posts/[id]`, `/u/[handle]`, `/pricing`, `/billing/*`, `/r/[code]`, `/admin`, `/admin/moderation`, `/admin/ads`, `/admin/affiliates`), API (`/api/quotes`, `/api/search`, `/api/events/search`, `/api/auth/*`, `/api/me`, `/api/me/export`, `/api/me/delete`, `/api/floor`, `/api/floor/comments`, `/api/floor/stream`, `/api/admin/moderation`, `/api/admin/ads`, `/api/admin/affiliates`, `/api/billing/*`, `/api/alerts`, `/api/explain`, `/api/database/export`, `/api/ads*`, `/api/affiliate/*`)
+- `app/`: routes (feed `/`, `/booming`, `/declining`, `/social`, `/profile`, `/hotspots`, `/database`, `/events/[slug]`, `/stories/[slug]`, `/stocks/[ticker]`, `/settings`, `/methodology`, `/sign-in`, `/onboarding`, `/auth/callback`, `/posts/[id]`, `/u/[handle]`, `/pricing`, `/billing/*`, `/r/[code]`, `/admin`, `/admin/moderation`, `/admin/ads`, `/admin/affiliates`), API (`/api/quotes`, `/api/search`, `/api/events/search`, `/api/auth/*`, `/api/me`, `/api/me/export`, `/api/me/delete`, `/api/floor`, `/api/floor/comments`, `/api/floor/stream`, `/api/admin/moderation`, `/api/admin/ads`, `/api/admin/affiliates`, `/api/billing/*`, `/api/alerts`, `/api/explain`, `/api/database/export`, `/api/ads*`, `/api/affiliate/*`, `/api/jobs/[job]`, `/api/notifications`, `/api/push`, `/api/briefing`); pages `/notifications`, `/briefing`
 - `components/`: `admin`, `shell` (top bar, tape, tab bar, rails), `feed`, `movers`, `social`, `profile`, `stock`, `event`, `map`, `ui`, `account`, `onboarding`, `story`, `settings`, `billing`, `ads`, `affiliates`
 - `lib/`: `billing`, `ads`, `affiliates`, `admin`, `alerts`, `flags.ts`, `viewer.ts`, `floor`, `ai`, `moderation`, `realtime`, `data` (cached server reads), `db`, `auth`, `account`, `search`, `email`, `rate-limit.ts`, `providers` (interfaces, plus `mock`), `feed` and `social` ranking, `impact.ts`, `client` (localStorage stores, quote polling), `utils`
 - `config/`: ai, brand, theme, impact, feed, movers, plans, social, xp, notifications, auth, account, search, ads
