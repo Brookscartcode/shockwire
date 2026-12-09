@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-const routes = ["/", "/booming", "/declining", "/social", "/profile", "/hotspots", "/database", "/settings", "/stocks/NVDA", "/methodology", "/sign-in", "/onboarding", "/stories/gulf-energy-security", "/posts/p-01", "/u/tapequeen", "/pricing"];
+const routes = ["/", "/booming", "/declining", "/social", "/profile", "/hotspots", "/database", "/settings", "/stocks/NVDA", "/methodology", "/sign-in", "/onboarding", "/stories/gulf-energy-security", "/posts/p-01", "/u/tapequeen", "/pricing", "/briefing", "/notifications"];
 
 test.describe("shell", () => {
   test("renders the brand, tape and five tabs", async ({ page }) => {
@@ -29,13 +29,18 @@ test.describe("shell", () => {
     await page.goto("/");
     const feed = page.getByLabel(/Impact feed/);
     await expect(feed).toBeVisible();
-    // Retry until hydration has attached the key handler.
+    const top = () => feed.evaluate((el) => el.scrollTop);
+    // Retry until hydration has attached the key handler, giving each press time to finish scrolling so a
+    // slow first scroll isn't mistaken for a missed key.
     await expect(async () => {
       await page.keyboard.press("j");
-      expect(await feed.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+      await expect.poll(top, { timeout: 2_000 }).toBeGreaterThan(100);
     }).toPass({ timeout: 15_000 });
+    // Let the snap settle, then K goes back one card.
+    let settled = await top();
+    await expect.poll(async () => settled === (settled = await top()), { intervals: [250] }).toBe(true);
     await page.keyboard.press("k");
-    await expect.poll(() => feed.evaluate((el) => el.scrollTop)).toBeLessThan(10);
+    await expect.poll(top).toBeLessThan(Math.max(10, settled - 100));
   });
 
   test("respects reduced motion", async ({ browser }) => {

@@ -72,3 +72,44 @@ export const moderationOutputSchema = z.object({
 });
 export type ModerationOutput = z.infer<typeof moderationOutputSchema>;
 export type ModerationReason = (typeof moderationReasons)[number];
+
+// ---------- Ingestion classifier (BUILD_PROMPT 10.1) ----------
+
+export const categoryIds = ["conflict", "geopolitics", "energy", "macro_rates", "trade_policy", "earnings", "tech", "commodities", "elections", "disasters", "health"] as const;
+export const relationIds = ["direct", "sector", "supplier", "competitor", "commodity_proxy"] as const;
+
+export const classificationSchema = z.object({
+  article_id: z.string().min(1).max(120),
+  market_relevant: z.boolean(),
+  category: z.enum(categoryIds),
+  event_type: text(60),
+  region: z.enum(["north_america", "europe", "middle_east", "asia_pacific", "latin_america", "africa", "global"]),
+  countries: z.array(z.string().regex(/^[A-Z]{2}$/)).max(8),
+  severity: z.number().int().min(1).max(5),
+  severity_reason: text(240),
+  tickers: z.array(z.object({ symbol: z.string().min(1).max(10), relation: z.enum(relationIds), confidence: z.number().min(0).max(1) })).max(10),
+  sectors: z.array(text(40)).max(6),
+  summary: text(400),
+  why_it_matters: text(300),
+  status_hint: z.enum(["confirmed", "developing"]),
+  cluster_key: text(80),
+});
+export type Classification = z.infer<typeof classificationSchema>;
+
+export const classificationBatchSchema = z.object({ results: z.array(classificationSchema).max(20) });
+
+// ---------- "Why it's moving" (BUILD_PROMPT 10.2) ----------
+
+export const explainerSchema = z.object({
+  status: z.enum(["catalyst_found", "no_clear_catalyst"]),
+  summary: text(280),
+  drivers: z
+    .array(z.object({ type: z.enum(["news", "sector", "market", "earnings", "other"]), text: text(240), article_ids: z.array(z.string().min(1).max(120)).max(6) }))
+    .max(4),
+  market_context: text(240),
+});
+export type ExplainerOutput = z.infer<typeof explainerSchema>;
+
+// ---------- Daily Briefing intro (BUILD_PROMPT 10.5) ----------
+
+export const briefingIntroSchema = z.object({ intro: text(220) });

@@ -119,4 +119,54 @@ Plain Postgres locally, with a Supabase-compatible schema and auth (see DECISION
 - Price alerts are stored and counted, but notifications are sent in Phase 5.
 - Ad and affiliate stats are raw counts; no reporting exports yet.
 
-## Phase 5: next
+## Phase 5: real data and intelligence (in progress)
+
+### Part 1: the pipeline, running on demo data (this change)
+
+Providers are chosen: Massive for market data and Marketaux for news. Everything below runs on the seeded
+demo world with no keys, and switches to the real providers when `MASSIVE_API_KEY` and `MARKETAUX_API_KEY`
+are set.
+
+- Providers: `lib/providers/massive` (snapshot quotes, daily bars with cached 52-week range, SMAs and
+  performance, intraday bars, movers over our own ticker universe, market status) and
+  `lib/providers/marketaux` (articles with entity tags and match scores). `getDailyBars` and
+  `hasRealHistory` added to `MarketDataProvider`. `PROVIDERS=mock` forces the demo world.
+- Sample wire (`lib/providers/mock/wire.ts`): fictional headlines from fictional publishers, a new scenario
+  every 40 minutes, so ingestion, clustering and notifications run end to end with no keys.
+- Ingestion (`lib/ingest`): fetch since a cursor, store headlines and links only, classify with the fast
+  model in batches (structured output, Zod, one retry) or by rules, drop any ticker not in `tickers`,
+  cluster into events (same cluster key, or same category plus shared tickers plus similar headline, within
+  36 hours) and stories (same category and region, 2+ shared tickers), mark "Confirmed" at two tier 1–2
+  sources, then notify.
+- Impacts (`lib/reactions/compute.ts`, `lib/market/calendar.ts`): baseline is the last regular-session close
+  before the event, windows close at the first session after it and +1, +5, +20 sessions, market-adjusted
+  against SPY, plus a 120-day pre-event beta. Days without a bar aren't sessions, so holidays and
+  closures need no list. `event_impacts` now stores base and end dates and prices, so every number can be
+  checked by hand. Hand-checked unit tests cover weekends, after-close and intraday events, September 2001
+  and daylight saving.
+- Historical backfill (`config/backfill.ts`, 16 events): computed from provider bars only, skipped on demo
+  data. Massive's history starts around 2003, so the 1990 event is reported as needing another index source.
+- Jobs (`lib/jobs`, `/api/jobs/<name>` with `CRON_SECRET`, `pnpm jobs <name|all|list>`): ingest, movers
+  snapshots, price alerts, impacts, Daily Briefing, prediction resolution, stats (vote XP, accuracy,
+  streaks with plan freezes, levels, leaderboard snapshots) and backfill. Logged in `job_runs`; one running
+  copy per job; failures can email `ADMIN_ALERT_EMAIL`. Schedules in `config/jobs.ts` and docs/JOBS.md.
+- Notifications (`lib/notifications`): in-app rows with dedupe keys and RLS; Web Push with VAPID
+  (`web-push`), the daily cap and quiet hours in the user's time zone; email through Resend's API for the
+  briefing, billing and magic links. Fan-out for event alerts, watchlist matches, impact 4+ and followed
+  stories. `/notifications` with a push opt-in, and a push-only service worker (`public/sw.js`).
+- Daily Briefing: built once a day (three events, three movers, one lesson, AI intro or a rule-based one),
+  delivered at each user's local time; `/briefing` awards XP once a day and counts toward the streak.
+- "Why it's moving": with a key, the smart model explains the move from the ticker's tagged headlines in the
+  last 48 hours, cites only article ids it was given, and says plainly when nothing explains it. Cached 15
+  minutes per ticker. Without a key, the rule-based line as before.
+- Tests: 101 unit (32 new) and 46 database (8 new: ingestion end to end, no unknown tickers saved,
+  idempotent reruns, notification and push RLS, price alerts, briefing, every job).
+
+### Still to do in Phase 5
+
+- Feed, event, story, stock and movers pages still read the demo world. Next: read ingested events, measured
+  impacts and movers snapshots from Postgres when real providers are on, with catalysts from our own events.
+- Verify both adapters against live keys (written from the docs; not yet called for real), then the
+  done-when checks: real events within 10 minutes, three hand-checked impacts, no unknown tickers.
+- Confirm Massive's and Marketaux's terms allow public display on a commercial site; show delay labels.
+- The 1990 backfill needs a one-time S&P index source.

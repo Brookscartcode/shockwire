@@ -1,11 +1,23 @@
 import type { GeoEventsProvider, NewsProvider } from "@/lib/providers/types";
+import { MS } from "@/lib/utils/time";
+import { wireArticles } from "./wire";
 import { getWorld } from "./world";
 
 export const mockNews: NewsProvider = {
   id: "mock",
   isMock: true,
-  async latest({ tickers, limit = 50 }) {
-    const world = getWorld(Date.now());
+  /**
+   * With `since` (ingestion), the sample wire: fresh fictional headlines that the pipeline turns into
+   * sample events. Without it (explainers), the articles behind the seeded sample events.
+   */
+  async latest({ since, tickers, limit = 50 }) {
+    const now = Date.now();
+    if (since) {
+      return wireArticles(now, Math.max(Date.parse(since), now - MS.day))
+        .filter((a) => !tickers?.length || a.tickers!.some((t) => tickers.includes(t)))
+        .slice(0, limit);
+    }
+    const world = getWorld(now);
     return world.events
       .flatMap((e) =>
         e.sources.map((s, i) => ({
@@ -16,6 +28,7 @@ export const mockNews: NewsProvider = {
           snippet: e.summary,
           published_at: e.occurredAt,
           tickers: e.tickers.map((t) => t.symbol),
+          is_sample: true,
         })),
       )
       .filter((a) => !tickers?.length || a.tickers.some((t) => tickers.includes(t)))

@@ -100,3 +100,18 @@ Short records of choices that aren't obvious from the code.
     to conflict or impact 4+ events. No third-party ad scripts, so no cross-site tracking.
 35. **Affiliates off by default.** Links show only for partners an admin enables, always with the
     disclosure, and the click route only redirects to the stored partner URL.
+36. **Massive and Marketaux.** Chosen for market data and news. Both adapters turn on per key; the universe is
+    our own `tickers` table, so neither can introduce an unknown symbol. Massive auth uses the
+    `Authorization: Bearer` header so the key never appears in URLs or logs.
+37. **Sessions come from bars.** A day is a trading session if the provider has a daily bar for it; only early
+    closes are listed in config. This handles holidays and unscheduled closures without a calendar feed.
+38. **Impacts store their inputs.** Each reaction row keeps base and end dates and prices and the benchmark
+    return, so a reader (or the done-when spot check) can recompute it by hand.
+39. **Rules first, AI when keyed.** Classification, the briefing intro and "Why it's moving" all have a
+    rule-based path with the same output shape. The AI path validates with Zod, retries once and falls back.
+40. **Headlines only.** We store the headline, link and publisher; the provider's snippet is used for
+    classification in memory and never stored or shown.
+41. **Demo stays demo.** On mock providers only sample events are measured and resolved; on real providers only
+    real events are. The sample wire's events are flagged `is_sample` and badged.
+42. **XP through a ledger.** Every award is a `xp_ledger` row keyed by (user, reason, ref), so jobs can re-run
+    safely. Streak days live in `activity_days` in the user's local date.
