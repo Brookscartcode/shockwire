@@ -8,6 +8,12 @@ import { LiveQuotesProvider } from "@/components/ui/live-quotes";
 import { MoversControls, type MoversParams } from "./controls";
 import { MoverRow } from "./mover-row";
 import { UpsellRow } from "./upsell-row";
+import { ads } from "@/config/ads";
+import { getSession } from "@/lib/auth/session";
+import { planFor } from "@/lib/billing";
+import { can, limit } from "@/lib/billing/entitlements";
+import { hasDatabase } from "@/lib/db";
+import { SponsoredSlot } from "@/components/ads/sponsored";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -29,6 +35,8 @@ function parse(sp: Record<string, string | string[] | undefined>, direction: "up
 
 async function MoversList({ direction, searchParams }: { direction: "up" | "down"; searchParams: SP }) {
   const params = parse(await searchParams, direction);
+  const plan = await planFor(hasDatabase() ? await getSession() : null);
+  const maxRows = Math.min(limit(plan, "moversRows"), 100);
   const [rows, sectors] = await Promise.all([
     getMovers({
       direction,
@@ -39,7 +47,7 @@ async function MoversList({ direction, searchParams }: { direction: "up" | "down
       minPrice: params.price === "all" ? undefined : Number(params.price),
       exchange: params.exchange,
       quality: !params.smallcaps,
-      limit: freeRows,
+      limit: maxRows,
     }),
     getSectors(),
   ]);
@@ -56,17 +64,29 @@ async function MoversList({ direction, searchParams }: { direction: "up" | "down
       ) : (
         <LiveQuotesProvider symbols={rows.map((r) => r.ticker.symbol)}>
           <ol className="hairline border-y border-gridline" aria-label={`${views.find((v) => v.id === params.view)?.label}, ${params.tf}`}>
-            {rows.map((m) => (
-              <MoverRow key={m.ticker.symbol} m={m} direction={direction} timeframe={params.tf} />
+            {rows.map((m, i) => (
+              <MoverRowWithAd key={m.ticker.symbol} index={i} showAd={!can(plan, "adFree")} tab={direction === "up" ? "booming" : "declining"}>
+                <MoverRow m={m} direction={direction} timeframe={params.tf} />
+              </MoverRowWithAd>
             ))}
           </ol>
-          {rows.length >= freeRows ? <UpsellRow /> : null}
+          {plan === "free" && rows.length >= freeRows ? <UpsellRow /> : null}
         </LiveQuotesProvider>
       )}
       <p className="px-4 py-4 text-xs text-steel">
         Prices delayed 15 minutes. Quality filter on by default: price $3 and up, market cap $300M and up, average volume
         500,000 and up. Information only, not investment advice.
       </p>
+    </>
+  );
+}
+
+/** One sponsored row in the list, placed below rank N (config/ads.ts), free plan only. */
+function MoverRowWithAd({ index, showAd, tab, children }: { index: number; showAd: boolean; tab: string; children: React.ReactNode }) {
+  return (
+    <>
+      {children}
+      {showAd && index === ads.moversAfterRank - 1 ? <SponsoredSlot placement="movers" tab={tab} as="li" /> : null}
     </>
   );
 }

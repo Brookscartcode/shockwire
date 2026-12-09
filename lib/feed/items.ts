@@ -1,12 +1,15 @@
 import { interstitials } from "@/config/feed";
 import type { MarketEvent } from "@/lib/types";
+import type { AdCreative } from "@/lib/ads/types";
 
 export type FeedItem =
   | { kind: "event"; key: string; event: MarketEvent; archive?: boolean }
   | { kind: "market_pulse"; key: string }
   | { kind: "playbook"; key: string; index: number }
   | { kind: "caught_up"; key: string; count: number }
-  | { kind: "on_this_day"; key: string; event: MarketEvent };
+  | { kind: "on_this_day"; key: string; event: MarketEvent }
+  | { kind: "sponsored"; key: string; ad: AdCreative }
+  | { kind: "upsell"; key: string };
 
 /**
  * Lay out the feed: unseen live events with an interstitial about every N cards, then a clear

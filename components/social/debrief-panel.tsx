@@ -9,6 +9,7 @@ import type { StoredReview } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { useToast } from "@/components/ui/toast";
+import { useUpgrade } from "@/lib/client/billing";
 
 const verdictLabel = Object.fromEntries(coachVerdicts.map((v) => [v.id, v.label])) as Record<string, string>;
 
@@ -49,6 +50,7 @@ export function DebriefPanel({
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { openUpgrade } = useUpgrade();
 
   if (!isTrade) return null;
   if (!review && !(isAuthor && interactive)) return null;
@@ -60,6 +62,7 @@ export function DebriefPanel({
       await floorAction({ type: "requestReview", postId });
       router.refresh();
     } catch (err) {
+      if (err instanceof FloorRequestError && err.status === 402) openUpgrade("aiReviews");
       setError(err instanceof FloorRequestError ? err.message : "The review didn't run. Try again.");
     } finally {
       setBusy(false);
@@ -149,7 +152,7 @@ export function DebriefPanel({
             </p>
           ) : null}
           <div className="flex flex-wrap items-center gap-3">
-            <Button variant="primary" onClick={request} disabled={busy || reviewsLeft === 0}>
+            <Button variant="primary" onClick={request} disabled={busy}>
               {busy ? "Reviewing…" : "Get AI review"}
             </Button>
             {reviewsLeft !== null ? (

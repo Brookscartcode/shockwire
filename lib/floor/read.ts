@@ -345,8 +345,8 @@ export async function loadPost(id: string): Promise<PostPage | null> {
       const d = new Date();
       const period = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString().slice(0, 10);
       const used = (await c.query("select count from public.ai_usage where user_id = $1 and feature = 'coach' and period = $2", [session.userId, period])).rows[0]?.count ?? 0;
-      const me = users.find((u) => u.id === session.userId);
-      reviewsLeft = me ? Math.max(0, plans[me.plan].limits.aiReviewsPerMonth - used) : null;
+      const plan = (await c.query<{ plan: PlanId }>("select public.effective_plan($1) as plan", [session.userId])).rows[0].plan;
+      reviewsLeft = Math.max(0, plans[plan].limits.aiReviewsPerMonth - used);
     }
     return {
       source: "db",

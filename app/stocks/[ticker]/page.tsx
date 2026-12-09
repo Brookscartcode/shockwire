@@ -16,7 +16,9 @@ import { TimeAgo } from "@/components/ui/live";
 import { LiveChange, LiveMove, LivePrice, LiveQuotesProvider } from "@/components/ui/live-quotes";
 import { PriceChart } from "@/components/stock/price-chart";
 import { BullBearVote, StockActions } from "@/components/stock/stock-actions";
+import { PartnerLinks } from "@/components/affiliates/partner-links";
 import { PostCard } from "@/components/social/trade-ticket";
+import { WhyExplainer } from "@/components/stock/why-explainer";
 
 export async function generateStaticParams() {
   const tickers = await marketData().listTickers();
@@ -87,7 +89,8 @@ async function StockBody({ params }: { params: PageProps<"/stocks/[ticker]">["pa
           <p className="text-xs text-steel">Delayed 15 min. Sample prices.</p>
         </header>
 
-        <StockActions symbol={t.symbol} />
+        <StockActions symbol={t.symbol} price={q.price} />
+        <PartnerLinks placement="stock" symbol={t.symbol} title={`Trade ${t.symbol}`} />
 
         <Panel className="p-4">
           <PriceChart symbol={t.symbol} closes={history.closes} markers={history.markers} />
@@ -100,7 +103,7 @@ async function StockBody({ params }: { params: PageProps<"/stocks/[ticker]">["pa
               <p>
                 <Link href={`/events/${why.slug}`} className="font-semibold hover:text-signal">{why.title}</Link>
               </p>
-              <p className="text-steel">{why.summary}</p>
+              <WhyExplainer symbol={t.symbol} />
               <p className="text-xs text-steel">Based on {why.sources.length} sources: {why.sources.slice(0, 3).map((s) => s.name).join(", ")}.</p>
             </div>
           ) : (

@@ -13,6 +13,7 @@ import { playbooks } from "../../lib/providers/mock/playbooks";
 import { seedTickers } from "../../lib/providers/mock/tickers";
 import { coachInputFor, getWorld } from "../../lib/providers/mock/world";
 import { seedUsers } from "../../lib/providers/mock/social";
+import { sampleCampaigns, samplePartners } from "../../lib/providers/mock/money";
 import { cannedCoachReview } from "../../lib/ai/coach-input";
 import { coachPrompt } from "../../lib/ai/prompts/coach";
 import { sampleEmail, sampleUserUuid } from "../../lib/social/sample";
@@ -213,11 +214,25 @@ out.push(
 );
 out.push("");
 
+out.push("-- Sample ad campaigns (fictional advertisers) and affiliate partners (off until a partner is signed).");
+out.push("insert into public.ad_campaigns (id, name, advertiser, headline, body, cta, url, placements, tabs, categories, countries, daily_cap_per_viewer, weight, is_sample) values");
+out.push(
+  sampleCampaigns
+    .map((c) => `  (${q(c.id)}, ${q(c.name)}, ${q(c.advertiser)}, ${q(c.headline)}, ${q(c.body)}, ${q(c.cta)}, ${q(c.url)}, ${arr(c.placements)}, ${arr(c.tabs)}, ${arr(c.categories)}, ${arr(c.countries)}, ${c.dailyCapPerViewer}, ${c.weight}, true)`)
+    .join(",\n") + "\non conflict (id) do nothing;",
+);
+out.push("insert into public.affiliate_partners (id, name, kind, url, placements, blurb, enabled, is_sample) values");
+out.push(samplePartners.map((p) => `  (${q(p.id)}, ${q(p.name)}, ${q(p.kind)}, ${q(p.url)}, ${arr(p.placements)}, ${q(p.blurb)}, false, true)`).join(",\n") + "\non conflict (id) do nothing;");
+out.push("");
+
 out.push("insert into public.feature_flags (key, enabled, description) values");
 out.push(
   [
     `  ('feed_ranking_v1', true, 'For You ranking weights from config/feed.ts')`,
     `  ('server_search', true, 'Event database search runs in Postgres')`,
+    `  ('ads', true, 'Sponsored cards and rows for free users')`,
+    `  ('affiliates', true, 'Affiliate links where a partner is enabled')`,
+    `  ('referrals', true, 'Referral program')`,
   ].join(",\n") + "\non conflict (key) do nothing;",
 );
 out.push("");

@@ -77,3 +77,26 @@ Short records of choices that aren't obvious from the code.
     window (average return minus half the largest loss, minimum 5 trades), not stored, so they can't drift.
 27. **Screenshot uploads deferred.** Trade tickets are text and prices only for now; image upload needs
     storage and image moderation, which arrive with hosted Supabase.
+28. **Mock billing through the real handler.** Without `STRIPE_SECRET_KEY`, and only outside production (or
+    with `E2E` or `BILLING_MOCK=1`), checkout and the portal are test-mode pages on this site. They build
+    Stripe-shaped events and pass them to the same `handleBillingEvent` the webhook uses, so the mock tests
+    the code that runs in production. The checkout token is HMAC-signed with `AUTH_SECRET`.
+29. **`effective_plan()` is the source of truth.** A security-definer SQL function picks the best live
+    subscription (active, trialing, or past due within grace) and falls back to `profiles.plan` for
+    accounts that never subscribed (comped and sample accounts). `profiles.plan` is a cache refreshed by
+    the webhook handler for display. Every server-side paid check calls the function.
+30. **Idempotent, ordered webhooks.** The event id goes into `webhook_events` (`on conflict do nothing`) in
+    the same transaction as the changes: a replay is a no-op, and a failure rolls back both so Stripe's retry
+    runs cleanly. Subscription rows keep `last_event_at` and ignore older events.
+31. **Founding seats are sticky.** A founding member who changes plan loses the founding price for good,
+    but their seat still counts, so the 500 can't be re-sold. Prices are matched by lookup key, stored on
+    the subscription, because real price ids don't contain it.
+32. **Grace, not instant downgrade.** A failed payment keeps the plan for `billing.graceDays` (3) while
+    Stripe retries, with an email. When retries run out Stripe cancels, and the plan drops to Free.
+33. **Referral credit on the first paid invoice.** Not at sign-up, so trials can't be farmed. The reward is a
+    `billing_credits` row and, with Stripe, a customer balance credit with an idempotency key.
+34. **Our own ad server, brand-safe by rule.** Campaigns live in Postgres; the server decides who sees ads
+    (never paid plans), applies per-viewer daily caps on a salted viewer hash, and never places an ad next
+    to conflict or impact 4+ events. No third-party ad scripts, so no cross-site tracking.
+35. **Affiliates off by default.** Links show only for partners an admin enables, always with the
+    disclosure, and the click route only redirects to the stored partner URL.

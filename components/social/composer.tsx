@@ -20,7 +20,7 @@ type Kind = "trade" | "idea" | "lesson" | "poll";
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** The Floor composer: a trade ticket, an idea, a lesson or a poll (BUILD_PROMPT 6.1). */
-export function Composer({ open, onOpenChange, initialKind = "trade" }: { open: boolean; onOpenChange: (o: boolean) => void; initialKind?: Kind }) {
+export function Composer({ open, onOpenChange, initialKind = "trade", initialSymbol = "" }: { open: boolean; onOpenChange: (o: boolean) => void; initialKind?: Kind; initialSymbol?: string }) {
   const router = useRouter();
   const toast = useToast();
   const uid = useId();
@@ -30,7 +30,7 @@ export function Composer({ open, onOpenChange, initialKind = "trade" }: { open: 
   const [error, setError] = useState<{ message: string; field?: string } | null>(null);
 
   // Trade
-  const [symbol, setSymbol] = useState("");
+  const [symbol, setSymbol] = useState(initialSymbol);
   const [direction, setDirection] = useState<"long" | "short">("long");
   const [instrument, setInstrument] = useState<"shares" | "option">("shares");
   const [strike, setStrike] = useState("");

@@ -1,12 +1,19 @@
 "use client";
 
+import { useState } from "react";
 import { useUserState } from "@/lib/client/account";
+import { useFloorGate } from "@/lib/client/floor";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+import { Composer } from "@/components/social/composer";
+import { AlertSheet } from "./alert-sheet";
 
-export function StockActions({ symbol }: { symbol: string }) {
-  const [guest, setGuest, { requireAccount }] = useUserState();
+export function StockActions({ symbol, price }: { symbol: string; price: number }) {
+  const [guest, setGuest] = useUserState();
   const toast = useToast();
+  const gate = useFloorGate();
+  const [alertOpen, setAlertOpen] = useState(false);
+  const [composer, setComposer] = useState<"closed" | "open" | "mounted">("closed");
   const watching = guest.watchlist.includes(symbol);
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -22,7 +29,7 @@ export function StockActions({ symbol }: { symbol: string }) {
       <Button
         variant="secondary"
         onClick={() => {
-          if (requireAccount("alert", "Create a free account to set price alerts.")) toast("Price alerts arrive with notifications in a coming update.");
+          if (gate("Create a free account to set price alerts.")) setAlertOpen(true);
         }}
       >
         Set alert
@@ -30,7 +37,7 @@ export function StockActions({ symbol }: { symbol: string }) {
       <Button
         variant="people"
         onClick={() => {
-          if (requireAccount("post", "Create a free account to post trades on the Floor.")) toast("Posting opens with the Floor in the next update.");
+          if (gate("Create a free account to post trades on the Floor.")) setComposer("open");
         }}
       >
         Post trade
@@ -48,6 +55,8 @@ export function StockActions({ symbol }: { symbol: string }) {
       >
         Share
       </Button>
+      {alertOpen ? <AlertSheet symbol={symbol} price={price} open={alertOpen} onOpenChange={setAlertOpen} /> : null}
+      {composer !== "closed" ? <Composer open={composer === "open"} onOpenChange={(o) => setComposer(o ? "open" : "mounted")} initialSymbol={symbol} /> : null}
     </div>
   );
 }

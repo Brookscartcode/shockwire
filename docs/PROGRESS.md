@@ -80,4 +80,43 @@ Plain Postgres locally, with a Supabase-compatible schema and auth (see DECISION
   badges come in Phase 4.
 - Realtime is one listener per server instance; fine for one instance.
 
-## Phase 4: next
+## Phase 4: money (done)
+
+- Plans and prices in `config/plans.ts`: Free, Pro ($12.99/mo or $99/yr) and Elite ($29.99/mo or $249/yr),
+  a 7-day trial on first annual subscriptions, and the founding-member offer ($69/yr Pro for the first 500
+  annual members, kept while they stay on that price).
+- `/pricing` with plan cards and the full comparison table; the upgrade sheet opens from every paywall
+  (archive, explainers, AI reviews, price and event alerts, CSV export, movers rows).
+- Checkout, customer portal and webhooks. With Stripe keys: Stripe Checkout and the Billing Portal, and
+  `/api/billing/webhook` verifies signatures. Without keys (development, E2E): a test-mode checkout and
+  portal on this site that emit Stripe-shaped events through the same handler, with test tools for
+  failed payments, retries running out and ending a trial.
+- `pnpm stripe:setup` creates the products, prices (by lookup key), portal settings and, with
+  `--webhook URL`, the webhook endpoint. It refuses live keys unless `--live` is passed.
+- Entitlements on the server: every paid check uses `public.effective_plan()`. Webhook events are recorded
+  in the same transaction as their effects, so replays do nothing; older events never overwrite newer ones.
+  A failed payment keeps the plan for a 3-day grace period, with an email.
+- Usage counters: free explainers per day (distinct symbols), AI reviews per month, price and event alerts.
+  CSV export of database searches for Pro.
+- Stock pages: "Set alert" (price or news event) and "Post trade" open real sheets; "Why it's moving"
+  counts against the free allowance.
+- Referrals: `/r/<code>` sets a cookie; a referred friend gets a 30-day trial, and the referrer gets a month
+  of Pro credit on the friend's first paid invoice. Settings shows the link and counts.
+- Internal ad server for the free plan and guests: sponsored cards in the feed (first after 6 cards, then at
+  most one per 10, never next to a conflict card or an impact 4+ event, contextual by category) and a row
+  below rank 5 on the movers lists. Frequency caps per viewer per day, impressions at 50% visible, clicks
+  through a counting redirect. Pro upsell cards for free users. Admin at `/admin/ads`.
+- Affiliate links ("Trade NVDA" on stock pages, "Don't have a broker yet?" in onboarding) with the
+  disclosure beside them. Off until a partner is enabled at `/admin/affiliates`; the sample partners are off.
+- Deleting an account cancels its Stripe subscriptions first.
+- Tests: 69 unit, 38 database (11 new: lifecycle, replays, out-of-order events, grace, referrals, usage,
+  RLS on billing tables) and 93 e2e, including upgrading to Pro through checkout and a guest hitting a paywall.
+
+### Known issues
+
+- Verified against the mock provider only. Real Stripe test mode needs `sk_test` keys; the steps are in
+  CLAUDE.md under "Money".
+- Price alerts are stored and counted, but notifications are sent in Phase 5.
+- Ad and affiliate stats are raw counts; no reporting exports yet.
+
+## Phase 5: next

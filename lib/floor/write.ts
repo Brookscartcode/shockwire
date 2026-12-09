@@ -42,7 +42,7 @@ interface Author {
 async function author(c: Db, userId: string): Promise<Author> {
   const r = (
     await c.query(
-      `select p.id, p.handle, p.plan, extract(epoch from now() - p.created_at) / 86400 as age_days, coalesce(s.xp, 0) as xp
+      `select p.id, p.handle, public.effective_plan(p.id) as plan, extract(epoch from now() - p.created_at) / 86400 as age_days, coalesce(s.xp, 0) as xp
        from public.profiles p left join public.user_stats s on s.user_id = p.id where p.id = $1`,
       [userId],
     )

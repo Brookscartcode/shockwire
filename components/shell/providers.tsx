@@ -7,6 +7,7 @@ import { applySettingsToDocument, guestStore, settingsStore, useReducedMotion } 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ToastProvider } from "@/components/ui/toast";
 import { AccountProvider } from "@/lib/client/account";
+import { UpgradeProvider } from "@/lib/client/billing";
 
 function SettingsSync() {
   const [settings] = settingsStore.useStore();
@@ -48,7 +49,9 @@ export function Providers({ children }: { children: ReactNode }) {
           <ToastProvider>
             <SettingsSync />
             <VisitClock />
-            <AccountProvider>{children}</AccountProvider>
+            <AccountProvider>
+              <UpgradeProvider>{children}</UpgradeProvider>
+            </AccountProvider>
           </ToastProvider>
         </TooltipProvider>
       </Motion>

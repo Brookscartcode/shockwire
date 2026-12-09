@@ -13,7 +13,7 @@ function windowFor(plan: PlanId): number | null {
 }
 
 /** Postgres backend: websearch full text plus trigram similarity, with every filter in SQL. */
-async function searchPostgres(f: EventSearch, windowDays: number | null): Promise<Omit<EventSearchResult, "tookMs" | "backend">> {
+async function searchPostgres(f: EventSearch, windowDays: number | null, pageSize: number): Promise<Omit<EventSearchResult, "tookMs" | "backend">> {
   const params: unknown[] = [];
   const p = (v: unknown) => {
     params.push(v);
@@ -60,8 +60,8 @@ async function searchPostgres(f: EventSearch, windowDays: number | null): Promis
         : f.sort === "impact"
           ? "m.impact desc, m.occurred_at desc"
           : "m.occurred_at desc";
-  const limit = p(archiveAccess.pageSize);
-  const offset = p(f.page * archiveAccess.pageSize);
+  const limit = p(pageSize);
+  const offset = p(f.page * pageSize);
 
   const sql = `
     with matched as (
@@ -112,7 +112,7 @@ async function searchPostgres(f: EventSearch, windowDays: number | null): Promis
 }
 
 /** In-memory backend over the mock world, for running without a database. Same filters, simpler text match. */
-function searchMemory(f: EventSearch, windowDays: number | null, now: number): Omit<EventSearchResult, "tookMs" | "backend"> {
+function searchMemory(f: EventSearch, windowDays: number | null, now: number, pageSize: number): Omit<EventSearchResult, "tookMs" | "backend"> {
   const world = getWorld(now);
   const q = f.q?.trim().toLowerCase();
   const impact = (e: (typeof world.events)[number]) => e.severityMeasured ?? e.severityPredicted;
@@ -149,7 +149,7 @@ function searchMemory(f: EventSearch, windowDays: number | null, now: number): O
   const shown = matched.filter(visible).sort((a, b) =>
     f.sort === "move" ? biggest(b) - biggest(a) : f.sort === "impact" ? impact(b) - impact(a) || Date.parse(b.occurredAt) - Date.parse(a.occurredAt) : Date.parse(b.occurredAt) - Date.parse(a.occurredAt),
   );
-  const page = shown.slice(f.page * archiveAccess.pageSize, (f.page + 1) * archiveAccess.pageSize);
+  const page = shown.slice(f.page * pageSize, (f.page + 1) * pageSize);
   return {
     rows: page.map((e) => ({
       id: e.id,
@@ -172,13 +172,15 @@ function searchMemory(f: EventSearch, windowDays: number | null, now: number): O
   };
 }
 
-export async function searchEvents(f: EventSearch, opts: { plan: PlanId; now: number }): Promise<EventSearchResult> {
+/** `pageSize` overrides the page size, for CSV export. */
+export async function searchEvents(f: EventSearch, opts: { plan: PlanId; now: number; pageSize?: number }): Promise<EventSearchResult> {
+  const pageSize = opts.pageSize ?? archiveAccess.pageSize;
   const t0 = performance.now();
   const windowDays = windowFor(opts.plan);
   if (hasDatabase()) {
-    const r = await searchPostgres(f, windowDays);
+    const r = await searchPostgres(f, windowDays, pageSize);
     return { ...r, tookMs: Math.round(performance.now() - t0), backend: "postgres" };
   }
-  const r = searchMemory(f, windowDays, opts.now);
+  const r = searchMemory(f, windowDays, opts.now, pageSize);
   return { ...r, tookMs: Math.round(performance.now() - t0), backend: "memory" };
 }

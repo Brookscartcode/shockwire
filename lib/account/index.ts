@@ -23,7 +23,7 @@ async function defaultWatchlistId(c: Db, userId: string): Promise<string> {
 
 async function readState(c: Db, userId: string): Promise<{ user: Omit<AccountUser, "email">; state: AccountState }> {
   const [profile, priv, stats, prefs, watch, saved, stories, votes, sentiment, reactions] = await Promise.all([
-    c.query("select handle, display_name, bio, avatar_seed, plan, role, created_at from public.profiles where id = $1", [userId]),
+    c.query("select handle, display_name, bio, avatar_seed, public.effective_plan(id) as plan, role, created_at from public.profiles where id = $1", [userId]),
     c.query("select interests, regions, onboarded_at from public.profile_private where user_id = $1", [userId]),
     c.query("select xp, level, streak, predictions_made, predictions_correct from public.user_stats where user_id = $1", [userId]),
     c.query(

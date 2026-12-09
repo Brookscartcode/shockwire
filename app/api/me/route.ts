@@ -6,6 +6,8 @@ import { actionSchema, type MeResponse } from "@/lib/account/schema";
 import { getSession, sessionCookie } from "@/lib/auth/session";
 import { hasDatabase } from "@/lib/db";
 import { rateLimit } from "@/lib/rate-limit";
+import { referrals } from "@/config/plans";
+import { attachReferral } from "@/lib/billing/referrals";
 
 const noStore = { "Cache-Control": "private, no-store" };
 
@@ -44,7 +46,13 @@ export async function POST(req: NextRequest) {
 
   try {
     await applyAction(session, parsed.data);
-    return NextResponse.json({ ok: true });
+    const res = NextResponse.json({ ok: true });
+    const ref = req.cookies.get(referrals.cookie)?.value;
+    if (parsed.data.type === "onboarding" && ref) {
+      await attachReferral(session.userId, ref).catch((e) => console.error("[referral] attach failed", (e as Error).message));
+      res.cookies.set(referrals.cookie, "", { path: "/", maxAge: 0 });
+    }
+    return res;
   } catch (e) {
     if (e instanceof AccountError) return NextResponse.json({ error: e.message }, { status: e.status });
     const code = (e as { code?: string }).code;

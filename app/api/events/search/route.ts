@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
   const session = hasDatabase() ? await getSession() : null;
   if (session) {
     plan = await asUser(claimsFor(session), async (c) => {
-      const { rows } = await c.query<{ plan: PlanId }>("select plan from public.profiles where id = $1", [session.userId]);
+      const { rows } = await c.query<{ plan: PlanId }>("select public.effective_plan($1) as plan", [session.userId]);
       return rows[0]?.plan ?? "free";
     });
   }

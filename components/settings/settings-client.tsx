@@ -7,6 +7,7 @@ import type { FxMode } from "@/lib/settings";
 import { Segmented } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils/cn";
 import { AccountSection, NotificationSettings } from "./account-settings";
+import { AlertsSection, ReferralSection, SubscriptionSection } from "./subscription-settings";
 
 function Toggle({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
   const id = useId();
@@ -85,6 +86,18 @@ export function SettingsClient() {
 
       <Group title="Account" id="account">
         <AccountSection />
+      </Group>
+
+      <Group title="Subscription" id="subscription">
+        <SubscriptionSection />
+      </Group>
+
+      <Group title="Alerts" id="alerts">
+        <AlertsSection />
+      </Group>
+
+      <Group title="Invite friends" id="invite">
+        <ReferralSection />
       </Group>
 
       <Group title="Notifications" id="notifications">

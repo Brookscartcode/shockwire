@@ -13,6 +13,11 @@ import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { PixelIcon } from "@/components/icons/pixel";
 import { EventCard } from "./event-card";
+import { SponsoredCard, UpsellCard } from "@/components/ads/sponsored";
+import { placeFeedExtras } from "@/lib/ads/placement";
+import type { AdCreative } from "@/lib/ads/types";
+import { can } from "@/lib/billing/entitlements";
+import { usePlan } from "@/lib/client/billing";
 import { CardZero, CaughtUpCard, MarketPulseCard, OnThisDayCard, PlaybookCard } from "./cards";
 
 type Filter = (typeof feedFilterChips)[number];
@@ -112,10 +117,27 @@ export function FeedClient({ snapshot, radar }: { snapshot: FeedSnapshot; radar:
     [snapshot.archive, state],
   );
 
-  const items: FeedItem[] = useMemo(
-    () => [{ kind: "market_pulse", key: "zero" } as FeedItem, ...buildFeedItems(events, archive, { watchlist: guest.watchlist })],
-    [events, archive, guest.watchlist],
-  );
+  const plan = usePlan();
+  const adFree = can(plan, "adFree");
+  const [feedAds, setFeedAds] = useState<AdCreative[]>([]);
+  useEffect(() => {
+    if (adFree) return;
+    let live = true;
+    fetch("/api/ads?placement=feed&tab=news&count=3")
+      .then((r) => (r.ok ? r.json() : { ads: [] }))
+      .then((d: { ads: AdCreative[] }) => {
+        if (live) setFeedAds(d.ads);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [adFree]);
+
+  const items: FeedItem[] = useMemo(() => {
+    const base = [{ kind: "market_pulse", key: "zero" } as FeedItem, ...buildFeedItems(events, archive, { watchlist: guest.watchlist })];
+    return placeFeedExtras(base, { ads: adFree ? [] : feedAds, upsell: plan === "free" });
+  }, [events, archive, guest.watchlist, adFree, feedAds, plan]);
 
   const prevVisit = usePreviousVisit();
   const returning = typeof prevVisit === "number" && prevVisit > 0;
@@ -228,6 +250,7 @@ export function FeedClient({ snapshot, radar }: { snapshot: FeedSnapshot; radar:
             <div
               key={item.key}
               data-index={i}
+              data-kind={item.kind}
               className="relative h-full snap-start snap-always border-b border-gridline"
               role="group"
               aria-roledescription="card"
@@ -299,5 +322,9 @@ function ItemView({ item, snapshot, active }: { item: FeedItem; snapshot: FeedSn
       return <CaughtUpCard count={item.count} />;
     case "on_this_day":
       return <OnThisDayCard event={item.event} />;
+    case "sponsored":
+      return <SponsoredCard ad={item.ad} />;
+    case "upsell":
+      return <UpsellCard />;
   }
 }

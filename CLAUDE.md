@@ -54,6 +54,20 @@ docs/PROGRESS.md, decisions in docs/DECISIONS.md, and the visual system in docs/
 - Dynamic routes without `generateStaticParams` (`/posts/[id]`, `/u/[handle]`) rely on the tab bar sitting in
   a `<Suspense>` in the root layout, because it reads the pathname.
 
+## Money (Phase 4)
+
+- Plans, prices, limits, trial, founding offer, referral reward: `config/plans.ts`. Ad rules: `config/ads.ts`.
+- Paid checks on the server: `effective_plan(uid)` (SQL) via `planFor(session)` in `lib/billing`, then
+  `can()`/`limit()` from `lib/billing/entitlements.ts`. Never trust the client's plan.
+- All billing state changes go through `handleBillingEvent` (`lib/billing/events.ts`), from Stripe's webhook
+  or the mock provider (`lib/billing/mock.ts`). Add new event types there and in `event-types.ts`.
+- Stripe test mode: set `STRIPE_SECRET_KEY=sk_test_…`, run `pnpm stripe:setup`, then
+  `stripe listen --forward-to localhost:3000/api/billing/webhook` and put its secret in `STRIPE_WEBHOOK_SECRET`.
+- Client: `usePlan()`, `useCheckout()`, `usePortal()`, `useUpgrade().openUpgrade(reason)` from `lib/client/billing.tsx`.
+- Ads: `lib/ads` (selection, caps, `placeFeedExtras`), `/api/ads*`, `components/ads/sponsored.tsx`.
+  Affiliates: `lib/affiliates`, `/api/affiliate/*`, `components/affiliates/partner-links.tsx`.
+  Feature flags (`ads`, `affiliates`, `referrals`): `lib/flags.ts`, rows in `feature_flags`.
+
 ## Next.js 16.5 specifics (read node_modules/next/dist/docs before changing routing)
 
 - `cacheComponents` and `partialPrefetching` are on. Data functions in `lib/data` use `"use cache"` and
@@ -65,9 +79,9 @@ docs/PROGRESS.md, decisions in docs/DECISIONS.md, and the visual system in docs/
 
 ## Layout map
 
-- `app/`: routes (feed `/`, `/booming`, `/declining`, `/social`, `/profile`, `/hotspots`, `/database`, `/events/[slug]`, `/stories/[slug]`, `/stocks/[ticker]`, `/settings`, `/methodology`, `/sign-in`, `/onboarding`, `/auth/callback`, `/posts/[id]`, `/u/[handle]`, `/admin/moderation`), API (`/api/quotes`, `/api/search`, `/api/events/search`, `/api/auth/*`, `/api/me`, `/api/me/export`, `/api/me/delete`, `/api/floor`, `/api/floor/comments`, `/api/floor/stream`, `/api/admin/moderation`)
-- `components/`: `admin`, `shell` (top bar, tape, tab bar, rails), `feed`, `movers`, `social`, `profile`, `stock`, `event`, `map`, `ui`, `account`, `onboarding`, `story`, `settings`
-- `lib/`: `floor`, `ai`, `moderation`, `realtime`, `data` (cached server reads), `db`, `auth`, `account`, `search`, `email`, `rate-limit.ts`, `providers` (interfaces, plus `mock`), `feed` and `social` ranking, `impact.ts`, `client` (localStorage stores, quote polling), `utils`
-- `config/`: ai, brand, theme, impact, feed, movers, plans, social, xp, notifications, auth, account, search
-- `supabase/`: migrations and generated seed; `db/local/`: local-only shim; `scripts/db/`: runner and seed generator
+- `app/`: routes (feed `/`, `/booming`, `/declining`, `/social`, `/profile`, `/hotspots`, `/database`, `/events/[slug]`, `/stories/[slug]`, `/stocks/[ticker]`, `/settings`, `/methodology`, `/sign-in`, `/onboarding`, `/auth/callback`, `/posts/[id]`, `/u/[handle]`, `/pricing`, `/billing/*`, `/r/[code]`, `/admin`, `/admin/moderation`, `/admin/ads`, `/admin/affiliates`), API (`/api/quotes`, `/api/search`, `/api/events/search`, `/api/auth/*`, `/api/me`, `/api/me/export`, `/api/me/delete`, `/api/floor`, `/api/floor/comments`, `/api/floor/stream`, `/api/admin/moderation`, `/api/admin/ads`, `/api/admin/affiliates`, `/api/billing/*`, `/api/alerts`, `/api/explain`, `/api/database/export`, `/api/ads*`, `/api/affiliate/*`)
+- `components/`: `admin`, `shell` (top bar, tape, tab bar, rails), `feed`, `movers`, `social`, `profile`, `stock`, `event`, `map`, `ui`, `account`, `onboarding`, `story`, `settings`, `billing`, `ads`, `affiliates`
+- `lib/`: `billing`, `ads`, `affiliates`, `admin`, `alerts`, `flags.ts`, `viewer.ts`, `floor`, `ai`, `moderation`, `realtime`, `data` (cached server reads), `db`, `auth`, `account`, `search`, `email`, `rate-limit.ts`, `providers` (interfaces, plus `mock`), `feed` and `social` ranking, `impact.ts`, `client` (localStorage stores, quote polling), `utils`
+- `config/`: ai, brand, theme, impact, feed, movers, plans, social, xp, notifications, auth, account, search, ads
+- `supabase/`: migrations and generated seed; `db/local/`: local-only shim; `scripts/db/`: runner and seed generator; `scripts/stripe-setup.ts`
 - `tests/`: `unit`, `db` (RLS, search), `e2e`

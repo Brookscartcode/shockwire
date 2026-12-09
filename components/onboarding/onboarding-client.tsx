@@ -1,5 +1,6 @@
 "use client";
 
+import { PartnerLinks } from "@/components/affiliates/partner-links";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -275,6 +276,7 @@ export function OnboardingClient({ tickers }: { tickers: { symbol: string; name:
               </span>
             </label>
           ))}
+          <PartnerLinks placement="onboarding" title="Don't have a broker yet?" />
         </section>
       ) : null}
 

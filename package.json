@@ -17,7 +17,8 @@
     "db:seed": "tsx --env-file-if-exists=.env.local scripts/db/run.mts seed",
     "db:reset": "tsx --env-file-if-exists=.env.local scripts/db/run.mts reset",
     "db:seed:generate": "tsx scripts/db/generate-seed.ts",
-    "test:db": "vitest run --config vitest.db.config.mts"
+    "test:db": "vitest run --config vitest.db.config.mts",
+    "stripe:setup": "tsx --env-file-if-exists=.env.local scripts/stripe-setup.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
@@ -33,6 +34,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
+    "stripe": "^23.3.0",
     "topojson-client": "^3.1.0",
     "world-atlas": "^2.0.2",
     "zod": "^4.6.7"

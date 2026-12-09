@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useDeferredValue, useEffect, useId, useState } from "react";
+import { useDeferredValue, useEffect, useId, useRef, useState } from "react";
+import { can } from "@/lib/billing/entitlements";
+import { usePlan, useUpgrade } from "@/lib/client/billing";
 import { categories, regions } from "@/config/feed";
 import { eventSearchSchema, searchParamsToRecord, type EventSearchResult, type EventSearchRow } from "@/lib/search/schema";
 import { shortDate } from "@/lib/utils/format";
@@ -58,6 +60,8 @@ export function DatabaseClient({ initial }: { initial: EventSearchResult }) {
   });
 
   const result = data;
+  const plan = usePlan();
+  const { openUpgrade } = useUpgrade();
   const active =
     Number(Boolean(filters.region)) + Number(Boolean(filters.status)) + Number(Boolean(filters.direction)) + Number(filters.minMove > 0) + Number(filters.minImpact > 1) + Number(Boolean(filters.ticker)) + Number(Boolean(filters.from || filters.to));
 
@@ -186,6 +190,15 @@ export function DatabaseClient({ initial }: { initial: EventSearchResult }) {
             <option value="impact">Impact</option>
           </select>
         </label>
+        {can(plan, "csvExport") ? (
+          <a href={`/api/database/export?${key}`} download className="inline-flex min-h-11 items-center text-signal hover:underline">
+            Export CSV
+          </a>
+        ) : (
+          <button type="button" onClick={() => openUpgrade("csvExport")} className="inline-flex min-h-11 items-center text-steel hover:text-ice">
+            Export CSV <span className="ml-1.5 rounded-full border border-violet/60 px-1.5 text-[11px] text-violet">Pro</span>
+          </button>
+        )}
         <span className="ml-auto text-steel" aria-live="polite">
           {isError ? "Search didn't load. Try again." : result ? `${result.total} events${isFetching ? "…" : ""}` : "Searching…"}
         </span>
@@ -221,11 +234,56 @@ export function DatabaseClient({ initial }: { initial: EventSearchResult }) {
       ) : null}
 
       {result && result.windowDays && result.lockedCount > 0 ? (
-        <p className="rounded-panel border border-violet/50 bg-glass p-3 text-sm text-steel">
-          Free accounts search the last {result.windowDays} days plus Greatest hits.{" "}
-          <span className="text-violet">{result.lockedCount} older events</span> match and open with Pro.
-        </p>
+        <LockedArchive count={result.lockedCount} days={result.windowDays} onUpgrade={() => openUpgrade("archive")} />
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * Older rows, blurred (BUILD_PROMPT 9.2). The rows are placeholders, not the locked events: nothing past
+ * the window is sent to free accounts. Scrolling here opens the upgrade sheet once per session.
+ */
+function LockedArchive({ count, days, onUpgrade }: { count: number; days: number; onUpgrade: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      io.disconnect();
+      try {
+        if (sessionStorage.getItem("sw:archive-paywall")) return;
+        sessionStorage.setItem("sw:archive-paywall", "1");
+      } catch {
+        return;
+      }
+      onUpgrade();
+    }, { threshold: 0.6 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [onUpgrade]);
+  return (
+    <div ref={ref} className="relative overflow-hidden rounded-panel border border-violet/50">
+      <ul aria-hidden="true" className="hairline pointer-events-none select-none blur-[5px]">
+        {[0, 1, 2].map((i) => (
+          <li key={i} className="grid grid-cols-[1fr_auto] gap-3 px-3 py-3">
+            <span>
+              <span className="block h-3 w-24 rounded bg-gridline" />
+              <span className="mt-2 block h-4 w-4/5 rounded bg-steel/40" />
+            </span>
+            <span className="h-6 w-14 rounded bg-steel/40" />
+          </li>
+        ))}
+      </ul>
+      <div className="synth-grid absolute inset-0 flex flex-col items-center justify-center gap-2 bg-void/60 p-4 text-center">
+        <p className="text-sm">
+          Free accounts search the last {days} days plus Greatest hits. <span className="text-violet">{count} older events</span> match.
+        </p>
+        <Button variant="upgrade" size="sm" onClick={onUpgrade}>
+          See the full archive
+        </Button>
+      </div>
     </div>
   );
 }

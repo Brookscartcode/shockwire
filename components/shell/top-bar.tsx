@@ -10,6 +10,7 @@ import { ButtonLink } from "@/components/ui/button";
 import Link from "next/link";
 import { useAccount } from "@/lib/client/account";
 import { PixelAvatar } from "@/components/ui/pixel-avatar";
+import { usePlan } from "@/lib/client/billing";
 
 const iconBtn =
   "inline-flex size-11 items-center justify-center rounded-panel text-steel hover:bg-glass-raised hover:text-ice";
@@ -18,6 +19,8 @@ export function TopBar() {
   const [search, setSearch] = useState(false);
   const [alerts, setAlerts] = useState(false);
   const [upgrade, setUpgrade] = useState(false);
+  // Paid members manage their plan in Settings; the nudge is for free accounts and guests.
+  const paid = usePlan() !== "free";
 
   // "/" opens search from anywhere (except while typing).
   useEffect(() => {
@@ -43,15 +46,17 @@ export function TopBar() {
           <PixelIcon name="bell" size={20} />
           <span aria-hidden="true" className="absolute right-2.5 top-2.5 size-2 rounded-full bg-signal live-dot" />
         </button>
-        <button
-          type="button"
-          onClick={() => setUpgrade(true)}
-          className="ml-1 inline-flex min-h-11 items-center rounded-full px-1"
-        >
-          <span className="rounded-full border border-violet px-3 py-1 text-sm font-semibold text-violet hover:bg-violet hover:text-void">
-            Upgrade
-          </span>
-        </button>
+        {paid ? null : (
+          <button
+            type="button"
+            onClick={() => setUpgrade(true)}
+            className="ml-1 inline-flex min-h-11 items-center rounded-full px-1"
+          >
+            <span className="rounded-full border border-violet px-3 py-1 text-sm font-semibold text-violet hover:bg-violet hover:text-void">
+              Upgrade
+            </span>
+          </button>
+        )}
         <AccountButton />
       </div>
       <SearchSheet open={search} onOpenChange={setSearch} />
