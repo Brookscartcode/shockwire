@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Chakra_Petch, IBM_Plex_Sans, VT323 } from "next/font/google";
+import { Geist_Mono, Onest } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
 import { brand } from "@/config/brand";
@@ -14,9 +14,8 @@ import { WatchlistRail } from "@/components/shell/watchlist-rail";
 import { RightRail } from "@/components/shell/right-rail";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const chakra = Chakra_Petch({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-chakra", display: "swap" });
-const plex = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-plex", display: "swap" });
-const vt323 = VT323({ subsets: ["latin"], weight: "400", variable: "--font-vt323", display: "swap" });
+const onest = Onest({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-onest", display: "swap" });
+const geistMono = Geist_Mono({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-geist-mono", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: `${brand.displayName}: ${brand.promise}`, template: `%s | ${brand.displayName}` },
@@ -54,11 +53,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      data-fx="subtle"
+      data-fx="off"
       data-motion="system"
       data-cb="off"
       suppressHydrationWarning
-      className={`${chakra.variable} ${plex.variable} ${vt323.variable}`}
+      className={`${onest.variable} ${geistMono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: settingsBootScript }} />

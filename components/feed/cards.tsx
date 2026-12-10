@@ -132,7 +132,7 @@ export function PlaybookCard({ playbook }: { playbook: FeedSnapshot["playbooks"]
 export function CaughtUpCard({ count }: { count: number }) {
   return (
     <section aria-labelledby="caught-up" className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
-      <span aria-hidden="true" className="readout text-5xl text-signal [text-shadow:0_0_14px_rgb(0_229_255/0.5)]">
+      <span aria-hidden="true" className="readout text-5xl text-signal">
         All clear
       </span>
       <h2 id="caught-up" className="font-display text-2xl font-bold">You&apos;re all caught up</h2>

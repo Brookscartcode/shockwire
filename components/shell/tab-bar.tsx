@@ -41,7 +41,7 @@ export function TabBarView({ pathname }: { pathname: string | null }) {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative flex h-full flex-col items-center justify-center gap-1 text-xs font-medium transition-colors",
-                  active ? "text-signal [filter:drop-shadow(0_0_6px_rgb(0_229_255/0.5))]" : "text-steel hover:text-ice",
+                  active ? "text-ice" : "text-steel hover:text-ice",
                 )}
               >
                 <span className="relative">

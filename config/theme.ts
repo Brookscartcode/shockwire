@@ -4,21 +4,21 @@
  */
 export const colors = {
   void: "#000000",
-  glass: "#071A21",
-  glassRaised: "#0D2630",
-  gridline: "#12404D",
-  ice: "#E8FBFF",
-  steel: "#8AA5B0",
-  signal: "#00E5FF",
-  amber: "#FFB000",
-  sunset: "#FF6A1F",
-  magenta: "#FF4F9A",
-  violet: "#9D74FF",
-  up: "#3DFF8C",
-  down: "#FF4D6A",
+  glass: "#0D0D0F",
+  glassRaised: "#16161A",
+  gridline: "#26262B",
+  ice: "#F2F2F4",
+  steel: "#A2A2AA",
+  signal: "#B9A6F0",
+  amber: "#D8D2BF",
+  sunset: "#C9BBF2",
+  magenta: "#D6CCF5",
+  violet: "#C4B8EA",
+  up: "#B9A6F0",
+  down: "#A2A2AA",
 } as const;
 
-export const colorblindPair = { up: "#4DA3FF", down: "#FF9F1C" } as const;
+export const colorblindPair = { up: "#8CC8FF", down: "#FFB35C" } as const;
 
 /** Colors used as text or meaningful accents. They must pass 4.5:1 on both surfaces. */
 export const textColors = [
