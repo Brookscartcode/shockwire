@@ -2,6 +2,7 @@ import { breaking, sectorEtfs } from "@/config/impact";
 import { momentumWeights } from "@/config/movers";
 import type { EmotionTag } from "@/config/social";
 import { levelForXp } from "@/config/xp";
+import { calendarWindow, expectedMove, macroReleases } from "@/config/calendar";
 import { measureImpact } from "@/lib/impact";
 import { aiLimits } from "@/config/ai";
 import { buildCoachInput, type CoachInput } from "@/lib/ai/coach-input";
@@ -633,6 +634,47 @@ export function reactionSeries(event: MarketEvent, now: number): ReactionSeries 
   return { symbol: top.symbol, points, markerIndex: eventIdx - start, intraday: false };
 }
 
+export interface AnalogOverlay {
+  /** Same length and event index as the current series, rebased so both start at the event price. */
+  points: number[];
+  symbol: string;
+  movePct: number;
+  title: string;
+  slug: string;
+  occurredAt: string;
+}
+
+/**
+ * "Last time this happened", drawn on the current chart: the analog's reaction for the same symbol
+ * (or its most-affected asset), rebased to the current event price and stretched to the same window.
+ * The mock world has no candles that old, so the path is shaped from the analog's measured move.
+ */
+export function analogOverlay(series: ReactionSeries, analog: MarketEvent): AnalogOverlay | null {
+  const pick = analog.tickers.find((t) => t.symbol === series.symbol) ?? analog.tickers[0];
+  if (!pick) return null;
+  const n = series.points.length;
+  const m = series.markerIndex;
+  const base = series.points[m];
+  const rnd = mulberry32(hashString(`${analog.id}:${series.symbol}:overlay`));
+  const vol = (tickerBySymbol.get(pick.symbol) ? dailyVol(tickerBySymbol.get(pick.symbol)!) : 0.015) * (series.intraday ? 0.1 : 0.5);
+  let noise = 0;
+  const points = Array.from({ length: n }, (_, i) => {
+    noise = noise * 0.6 + gaussian(rnd) * vol;
+    if (i <= m) return round(base * (1 + noise * 0.4 * ((i + 1) / (m + 1))));
+    const p = (i - m) / Math.max(1, n - 1 - m);
+    return round(base * (1 + (pick.movePct / 100) * (1 - Math.pow(1 - p, 2)) + noise * 0.5));
+  });
+  points[m] = base;
+  return {
+    points,
+    symbol: pick.symbol,
+    movePct: pick.movePct,
+    title: analog.title.replace(/^Sample archive:\s*/, ""),
+    slug: analog.slug,
+    occurredAt: analog.occurredAt,
+  };
+}
+
 export type ReactionWindow = "first" | "d1" | "d5" | "d20";
 export interface ReactionRow {
   symbol: string;
@@ -718,3 +760,71 @@ export function coachInputFor(world: World, post: Post): CoachInput | null {
 }
 
 export { outsideRange, tradePnl };
+
+export interface CalendarItem {
+  id: string;
+  kind: "earnings" | "macro";
+  title: string;
+  symbol: string;
+  /** The trading day (UTC midnight, ISO). */
+  day: string;
+  time: string;
+  expectedMovePct: number;
+  /** Close-to-close move on the reaction day; null until that session has closed. */
+  measuredPct: number | null;
+}
+
+/**
+ * Scheduled releases around today: earnings for a rotating set of companies and the usual macro
+ * releases. Sample schedule, regenerated each week; past items carry the measured reaction.
+ */
+export function buildCalendar(now: number): CalendarItem[] {
+  const week = Math.floor(utcDay(now) / (7 * MS.day));
+  const rnd = mulberry32(hashString(`calendar:${week}`));
+  const dayAt = (offset: number) => (offset >= 0 ? businessDaysAhead(now, offset) : businessDaysAgo(now, -offset));
+  const measured = (symbol: string, offset: number, afterClose: boolean) => {
+    const reactOffset = offset + (afterClose ? 1 : 0);
+    if (reactOffset >= 0) return null;
+    const c = historyFor(symbol, now).candles;
+    const i = c.length - 1 + reactOffset;
+    return i > 0 ? round((c[i].c / c[i - 1].c - 1) * 100) : null;
+  };
+  const items: CalendarItem[] = macroReleases.map((m) => ({
+    id: `macro-${m.id}-${week}`,
+    kind: "macro",
+    title: m.title,
+    symbol: m.symbol,
+    day: new Date(dayAt(m.offset)).toISOString(),
+    time: m.time,
+    expectedMovePct: m.movePct,
+    measuredPct: measured(m.symbol, m.offset, false),
+  }));
+  const stocks = seedTickers.filter((t) => t.kind === "stock");
+  const picked = [...stocks].sort((a, b) => hashString(`${a.symbol}:${week}`) - hashString(`${b.symbol}:${week}`)).slice(0, calendarWindow.earningsCount);
+  const span = calendarWindow.pastDays + calendarWindow.aheadDays;
+  for (const t of picked) {
+    const offset = Math.floor(rnd() * (span + 1)) - calendarWindow.pastDays;
+    const afterClose = rnd() < 0.6;
+    items.push({
+      id: `earn-${t.symbol}-${week}`,
+      kind: "earnings",
+      title: `${t.name} earnings`,
+      symbol: t.symbol,
+      day: new Date(dayAt(offset)).toISOString(),
+      time: afterClose ? "After close" : "Before open",
+      expectedMovePct: round(dailyVol(t) * 100 * expectedMove.earningsVolMultiple),
+      measuredPct: measured(t.symbol, offset, afterClose),
+    });
+  }
+  return items.sort((a, b) => a.day.localeCompare(b.day) || a.kind.localeCompare(b.kind) || a.symbol.localeCompare(b.symbol));
+}
+
+function businessDaysAhead(ms: number, n: number): number {
+  let d = utcDay(ms);
+  let left = n;
+  while (left > 0 || [0, 6].includes(new Date(d).getUTCDay())) {
+    d += MS.day;
+    if (![0, 6].includes(new Date(d).getUTCDay())) left--;
+  }
+  return d;
+}

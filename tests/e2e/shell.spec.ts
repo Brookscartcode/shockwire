@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-const routes = ["/", "/booming", "/declining", "/social", "/profile", "/hotspots", "/database", "/settings", "/stocks/NVDA", "/methodology", "/sign-in", "/onboarding", "/stories/gulf-energy-security", "/posts/p-01", "/u/tapequeen", "/pricing"];
+const routes = ["/", "/booming", "/declining", "/social", "/profile", "/hotspots", "/database", "/settings", "/stocks/NVDA", "/events/ev-001-drone-strike-halts-loading-at-a-gulf-crude-export-terminal", "/methodology", "/sign-in", "/onboarding", "/stories/gulf-energy-security", "/posts/p-01", "/u/tapequeen", "/pricing", "/calendar", "/wrapped"];
 
 test.describe("shell", () => {
   test("renders the brand, tape and five tabs", async ({ page }) => {

@@ -90,6 +90,14 @@ Ranked by value for effort:
 9. **Hotspots replay.** A time scrubber on the map that replays the week's events and their ripples
    (Flightradar24 playback, Windy).
 
+### Status (December 2026)
+
+Built in PR 3: ⌘K palette (search sheet with page jumps and arrow keys), analog overlay on event charts,
+`/calendar` with expected and measured moves, link-preview cards for events
+(`app/events/[slug]/opengraph-image.tsx`), Hotspots replay, the Calls scorecard in High scores, and
+`/wrapped`. Event alerts, "why it's moving" and the daily brief are in PR 2 (Phase 5), so they were not
+duplicated here. All new screens run on the demo world and show the Demo data badge.
+
 Sources read for this pass:
 
 - [TradingView deep dive, 2026 (DEV)](https://dev.to/pickuma/tradingview-deep-dive-what-the-charting-platform-actually-delivers-in-2026-3j4l)

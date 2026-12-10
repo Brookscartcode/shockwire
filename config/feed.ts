@@ -64,3 +64,10 @@ export const regions = [
 ] as const;
 
 export type RegionId = (typeof regions)[number]["id"];
+
+/** Hotspots replay: how far back it goes and how fast Play sweeps. */
+export const replay = {
+  days: 7,
+  hoursPerTick: 2,
+  tickMs: 60,
+} as const;

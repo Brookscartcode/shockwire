@@ -38,7 +38,7 @@ export function TimeAgo({ iso, initialNow, className }: { iso: string; initialNo
 }
 
 /** Counts a number up from 0 once when `play` turns true. */
-export function useCountUp(target: number, play: boolean, ms = motionTiming.chipCountUpMs): number {
+export function useCountUp(target: number, play: boolean, ms: number = motionTiming.chipCountUpMs): number {
   const reduced = useReducedMotion();
   const [v, setV] = useState(play && !reduced ? 0 : target);
   useEffect(() => {

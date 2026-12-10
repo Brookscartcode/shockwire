@@ -50,6 +50,12 @@ export function ProfileClient({
   return (
     <div className="space-y-5">
       <PlayerCard user={card} label="Player 1" showStats />
+      <Link href="/wrapped" className="flex min-h-12 items-center justify-between rounded-panel border border-gridline bg-glass px-4 text-sm hover:bg-glass-raised">
+        <span>
+          <span className="font-semibold">Your year, wrapped</span> <span className="text-steel">The events, calls and streaks of your year</span>
+        </span>
+        <span aria-hidden="true" className="text-signal">›</span>
+      </Link>
       {signedIn && user ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-gridline bg-glass p-4">
           <p className="min-w-0 text-sm text-steel">

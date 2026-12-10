@@ -1,6 +1,7 @@
 "use client";
 
-import { formatPct } from "@/lib/utils/format";
+import Link from "next/link";
+import { formatPct, shortDate } from "@/lib/utils/format";
 import { useScrub } from "@/lib/client/scrub";
 import { Move } from "@/components/ui/move";
 
@@ -15,6 +16,7 @@ export function ReactionChart({
   intraday,
   movePct,
   height = 72,
+  analog = null,
 }: {
   symbol: string;
   points: number[];
@@ -23,21 +25,26 @@ export function ReactionChart({
   /** The move since the event, as shown on the ticker chip. */
   movePct: number;
   height?: number;
+  /** "Last time this happened", rebased to the event price and drawn as a dashed line. */
+  analog?: { points: number[]; symbol: string; movePct: number; title: string; slug: string; occurredAt: string } | null;
 }) {
   const width = 320;
-  const min = Math.min(...points);
-  const max = Math.max(...points);
+  const all = analog ? [...points, ...analog.points] : points;
+  const min = Math.min(...all);
+  const max = Math.max(...all);
   const span = max - min || 1;
   const x = (i: number) => (i / (points.length - 1)) * width;
   const y = (v: number) => height - 6 - ((v - min) / span) * (height - 14);
   const line = points.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("");
   const area = `${line}L${width} ${height}L0 ${height}Z`;
+  const analogLine = analog ? analog.points.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("") : null;
   const change = movePct;
   const up = change >= 0;
   const color = up ? "var(--up)" : "var(--down)";
   const mx = x(markerIndex);
   const { index, bind } = useScrub(points.length);
   const scrubPct = index === null ? null : (points[index] / points[markerIndex] - 1) * 100;
+  const analogPct = index === null || !analog ? null : (analog.points[index] / analog.points[markerIndex] - 1) * 100;
   const summary = `${symbol} ${up ? "up" : "down"} ${formatPct(Math.abs(change)).replace(/^[+−]/, "")} since the event.`;
 
   return (
@@ -53,6 +60,9 @@ export function ReactionChart({
           <line key={f} x1={0} x2={width} y1={height * f} y2={height * f} stroke="var(--gridline)" strokeWidth={0.5} vectorEffect="non-scaling-stroke" />
         ))}
         <path d={area} fill={`url(#fill-${symbol})`} />
+        {analogLine ? (
+          <path d={analogLine} fill="none" stroke="var(--steel)" strokeOpacity={0.8} strokeWidth={1.25} strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
+        ) : null}
         <path d={line} fill="none" stroke={color} strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
         <line x1={mx} x2={mx} y1={0} y2={height} stroke="var(--signal)" strokeWidth={1} strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
         {index !== null ? (
@@ -85,9 +95,25 @@ export function ReactionChart({
         ) : (
           <span className="inline-flex gap-1" aria-live="polite">
             <Move value={scrubPct} /> {index === markerIndex ? "at the event" : index < markerIndex ? "vs the event price" : "since the event"}
+            {analogPct !== null ? (
+              <span className="ml-2 inline-flex gap-1 text-steel">
+                Last time <Move value={analogPct} />
+              </span>
+            ) : null}
           </span>
         )}
       </figcaption>
+      {analog ? (
+        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-steel">
+          <svg aria-hidden="true" width="22" height="6" className="shrink-0"><line x1="0" x2="22" y1="3" y2="3" stroke="var(--steel)" strokeDasharray="4 3" strokeWidth="1.25" /></svg>
+          <span>
+            Last time:{" "}
+            <Link href={`/events/${analog.slug}`} className="text-ice hover:text-signal">{analog.title}</Link> ({shortDate(analog.occurredAt)}),{" "}
+            <span className="readout text-sm text-ice">{analog.symbol}</span>
+          </span>
+          <Move value={analog.movePct} />
+        </p>
+      ) : null}
     </figure>
   );
 }
