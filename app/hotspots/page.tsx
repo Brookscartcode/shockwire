@@ -14,7 +14,7 @@ export default async function HotspotsPage() {
     <div className="mx-auto max-w-3xl">
       <h1 className="sr-only">Hotspots</h1>
       <NewsHeader current="hotspots" />
-      <HotspotsClient radar={radar} hotspots={feed.hotspots} stories={feed.stories} events={events} />
+      <HotspotsClient radar={radar} hotspots={feed.hotspots} stories={feed.stories} events={events} now={feed.now} />
     </div>
   );
 }

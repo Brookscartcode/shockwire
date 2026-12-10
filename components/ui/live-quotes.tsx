@@ -5,6 +5,7 @@ import { useLiveQuotes, type LiveQuote } from "@/lib/client/quotes";
 import { formatPrice, formatSignedUsd } from "@/lib/utils/format";
 import { Move } from "./move";
 import { PriceFlash } from "./live";
+import { RollingNumber } from "./rolling-number";
 
 const Ctx = createContext<Map<string, LiveQuote> | undefined>(undefined);
 
@@ -22,7 +23,7 @@ export function LivePrice({ symbol, price, className }: { symbol: string; price:
   const p = useQuote(symbol)?.price ?? price;
   return (
     <PriceFlash value={p} className={className}>
-      {formatPrice(p)}
+      <RollingNumber value={formatPrice(p)} />
     </PriceFlash>
   );
 }

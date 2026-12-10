@@ -12,18 +12,23 @@ import { Chip } from "@/components/ui/chip";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/badges";
 import { useToast } from "@/components/ui/toast";
+import { HotspotsReplay } from "./replay";
 
 export function HotspotsClient({
   radar,
   hotspots,
   stories,
   events,
+  now,
 }: {
   radar: RadarData;
   hotspots: Hotspot[];
   stories: Story[];
   events: Pick<MarketEvent, "id" | "slug" | "title" | "status" | "baseStatus" | "hotspotId" | "storyId" | "tickers" | "occurredAt">[];
+  now: number;
 }) {
+  const [active, setActive] = useState<Set<string> | null>(null);
+  const shownRadar = active ? { ...radar, blips: radar.blips.filter((b) => active.has(b.id)) } : radar;
   const [selected, setSelected] = useState<string | null>(null);
   const [guest, setGuest, { requireAccount }] = useUserState();
   const toast = useToast();
@@ -43,11 +48,13 @@ export function HotspotsClient({
   return (
     <>
       <div className="dot-field border-y border-gridline px-2 py-3">
-        <RadarMap data={radar} interactive selected={selected} onSelect={setSelected} />
+        <RadarMap data={shownRadar} interactive selected={selected} onSelect={setSelected} />
         <p className="px-2 text-xs text-steel">
           <span className="text-signal">Cyan</span> blips are active; <span className="text-amber">amber</span> blips are developing. Tap one for details.
         </p>
       </div>
+
+      <HotspotsReplay events={events} now={now} onActive={setActive} />
 
       <ul className="mt-2 flex flex-wrap gap-2 px-3 sm:px-4" aria-label="Hotspots">
         {radar.blips.map((b) => (

@@ -53,7 +53,7 @@ async function EventBody({ params }: { params: PageProps<"/events/[slug]">["para
   const { slug } = await params;
   const data = await getEvent(slug);
   if (!data) notFound();
-  const { event, analog, story, related, reactions, chart, now } = data;
+  const { event, analog, analogChart, story, related, reactions, chart, now } = data;
 
   return (
     <article className="mx-auto max-w-3xl space-y-6 px-3 pt-4 sm:px-4">
@@ -83,7 +83,7 @@ async function EventBody({ params }: { params: PageProps<"/events/[slug]">["para
 
       {chart ? (
         <Panel className="p-4">
-          <ReactionChart {...chart} movePct={event.tickers[0]?.movePct ?? 0} />
+          <ReactionChart {...chart} movePct={event.tickers[0]?.movePct ?? 0} analog={analogChart} />
         </Panel>
       ) : null}
 
@@ -93,7 +93,7 @@ async function EventBody({ params }: { params: PageProps<"/events/[slug]">["para
         <p className="text-xs text-steel">
           Baseline is the last close before the event. &ldquo;vs S&amp;P&rdquo; subtracts the S&amp;P 500&apos;s move over the
           same window. Windows that haven&apos;t finished yet show as pending.{" "}
-          <Link href="/methodology" className="text-signal hover:underline">How we measure</Link>
+          <Link href="/methodology" className="text-signal underline underline-offset-2">How we measure</Link>
         </p>
       </section>
 

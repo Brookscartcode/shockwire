@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils/cn";
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden="true" className={cn("animate-pulse rounded-panel bg-glass-raised", className)} />;
+  return <div aria-hidden="true" className={cn("sheen rounded-panel bg-glass-raised", className)} />;
 }

@@ -22,10 +22,15 @@ export function TopBar() {
   // Paid members manage their plan in Settings; the nudge is for free accounts and guests.
   const paid = usePlan() !== "free";
 
-  // "/" opens search from anywhere (except while typing).
+  // "/" opens search from anywhere (except while typing); ⌘K / Ctrl+K opens it even from a field.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearch((o) => !o);
+        return;
+      }
       if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(el.tagName) && !el.isContentEditable) {
         e.preventDefault();
         setSearch(true);
@@ -39,7 +44,7 @@ export function TopBar() {
     <header className="fixed inset-x-0 top-0 z-50 flex h-[var(--topbar-h)] items-center justify-between gap-2 border-b border-gridline bg-void/95 px-3 backdrop-blur-sm sm:px-5">
       <Logo />
       <div className="flex items-center gap-1">
-        <button type="button" className={iconBtn} onClick={() => setSearch(true)} aria-label="Search (press /)">
+        <button type="button" className={iconBtn} onClick={() => setSearch(true)} aria-label="Search (press / or ⌘K)">
           <PixelIcon name="search" size={20} />
         </button>
         <button type="button" className={`${iconBtn} relative`} onClick={() => setAlerts(true)} aria-label="Notifications, 2 new">

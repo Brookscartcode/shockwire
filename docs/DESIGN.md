@@ -186,6 +186,21 @@ One orchestrated moment per event card (the transmission): headline types on wor
 meter charges segment by segment, ripple chips count up. Once per card per session (sessionStorage),
 instant under reduced motion. Everything else answers a user action, Motion springs 150–250ms.
 
+Micro-interactions (added December 2026 after a survey of ~100 products; see `docs/RESEARCH-motion.md`).
+Each one answers a tap or a data change, and all of them stop under reduced motion, the in-app setting
+and `prefers-contrast: more`:
+
+| Pattern | Where | How |
+|---|---|---|
+| Odometer digits | `LivePrice`, watchlist rail, reaction counts | `<RollingNumber>`: real digits stay as text, `::after` columns slide 450ms |
+| Chart scrubbing | Reaction chart, six-month stock chart | `useScrub()` (pointer, or focus and arrow keys, `role="slider"`); readout swaps to the picked point |
+| Sliding active indicator | Tab bar, `<Segmented>` | Motion `layoutId`, `motionTiming.spring` |
+| Press give | `Button`, segments, tabs, reactions | `.press`: scale .97 for 60ms on `:active` |
+| Reaction pop | Floor reactions | `.pop` once on the reaction you just added |
+| Line draw | `<Sparkline>` | `.line-draw` (pathLength 1) once on mount, 700ms |
+| XP charge | Player card | Segments fill left to right with a 30ms stagger |
+| Loading sheen | `<Skeleton>` | Slow 1.6s sheen in place of the blinking pulse |
+
 ## 7. Cut list: generic defaults removed
 
 - No identical rounded cards with grey shadows: each content type has its own form (table above).

@@ -7,6 +7,8 @@ import {
   buildLeaderboard,
   getWorld,
   reactionSeries,
+  analogOverlay,
+  buildCalendar,
   reactionWindows,
   priceWithMarkers,
   hotspots,
@@ -149,6 +151,7 @@ export async function getEvent(slug: string) {
   const related = world.events
     .filter((e) => e.id !== event.id && (e.storyId === event.storyId || e.category === event.category))
     .slice(0, 4);
+  const chart = reactionSeries(event, world.now);
   return {
     event,
     analog,
@@ -156,7 +159,8 @@ export async function getEvent(slug: string) {
     related,
     now: world.now,
     reactions: reactionWindows(event, world.now),
-    chart: reactionSeries(event, world.now),
+    chart,
+    analogChart: chart && analog ? analogOverlay(chart, analog) : null,
   };
 }
 
@@ -293,4 +297,12 @@ export async function getStory(slug: string) {
   const hotspot = story.hotspotId ? (hotspots.find((h) => h.id === story.hotspotId) ?? null) : null;
   const quotes = story.assetsToWatch.map((s) => world.quotes.get(s)).filter((q): q is NonNullable<typeof q> => Boolean(q));
   return { story, events, hotspot, quotes, now: world.now };
+}
+
+/** Earnings and macro releases around today, with expected and (once closed) measured moves. */
+export async function getCalendar() {
+  "use cache";
+  cacheLife("minutes");
+  const now = Date.now();
+  return { items: buildCalendar(now), now };
 }

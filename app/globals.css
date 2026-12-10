@@ -268,6 +268,105 @@
 }
 
 /* ------------------------------------------------------------------
+   Micro-interactions (December 2026 research pass). Each answers a user
+   action or a data change; all of them stop under reduced motion.
+   ------------------------------------------------------------------ */
+
+/* Odometer digits: the real digit is kept as transparent text, the column is drawn by ::after. */
+.roll-digit {
+  position: relative;
+  display: inline-block;
+  clip-path: inset(0 -0.15em);
+  -webkit-text-fill-color: transparent;
+}
+.roll-digit::after {
+  content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";
+  position: absolute;
+  inset: 0 0 auto 0;
+  white-space: pre;
+  text-align: center;
+  -webkit-text-fill-color: currentColor;
+  transform: translateY(calc(var(--d) * -10%));
+  transition: transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Press feedback: a small physical give on tap, like a native control. */
+.press {
+  transition-property: color, background-color, border-color, transform;
+  transition-duration: 150ms;
+}
+.press:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 60ms;
+}
+
+/* Sparklines draw left to right once, when they first appear. */
+@keyframes line-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.line-draw {
+  stroke-dasharray: 1;
+  animation: line-draw 700ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+
+/* A reaction you just added gives one small pop. */
+@keyframes pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.pop {
+  animation: pop 260ms cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+/* Bars that fill once on first view (XP). */
+@keyframes bar-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+.bar-fill {
+  transform-origin: left center;
+  animation: bar-fill 600ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+
+/* Loading: a slow sheen instead of a blinking block. */
+@keyframes sheen {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+.sheen {
+  background-image: linear-gradient(100deg, transparent 30%, rgb(242 242 244 / 0.05) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: sheen 1.6s ease-in-out infinite;
+}
+
+/* Chart scrubbing: the readout follows the pointer without easing. */
+.scrub-target {
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.scrub-target:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------
    Screen effects: data-fx on <html> = off | subtle | full.
    Forced off by reduced motion or increased contrast.
    ------------------------------------------------------------------ */
@@ -321,8 +420,19 @@
     animation: none !important;
   }
   .flash-up,
-  .flash-down {
-    transition: none;
+  .flash-down,
+  .roll-digit::after,
+  .press {
+    transition: none !important;
+  }
+  .line-draw,
+  .pop,
+  .bar-fill,
+  .sheen {
+    animation: none !important;
+  }
+  .press:active:not(:disabled) {
+    transform: none;
   }
   html {
     scroll-behavior: auto;
@@ -335,12 +445,33 @@
 [data-motion="reduce"] .meter-pulse,
 [data-motion="reduce"] .live-dot,
 [data-motion="reduce"] .radar-sweep,
-[data-motion="reduce"] .blip-ring {
+[data-motion="reduce"] .blip-ring,
+[data-motion="reduce"] .line-draw,
+[data-motion="reduce"] .pop,
+[data-motion="reduce"] .bar-fill,
+[data-motion="reduce"] .sheen {
   animation: none !important;
+}
+[data-motion="reduce"] .roll-digit::after,
+[data-motion="reduce"] .press {
+  transition: none !important;
+}
+[data-motion="reduce"] .press:active:not(:disabled) {
+  transform: none;
 }
 @media (prefers-contrast: more) {
   .fx-layer {
     display: none !important;
+  }
+  .roll-digit::after,
+  .press {
+    transition: none !important;
+  }
+  .line-draw,
+  .pop,
+  .bar-fill,
+  .sheen {
+    animation: none !important;
   }
   :root {
     --steel: #c8c8d0;

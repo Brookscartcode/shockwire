@@ -1,8 +1,14 @@
+"use client";
+
 import Link from "next/link";
-import { formatPct } from "@/lib/utils/format";
+import { useScrub } from "@/lib/client/scrub";
+import { formatPct, formatPrice } from "@/lib/utils/format";
 import { Move } from "@/components/ui/move";
 
-/** Six-month closes with database events marked. Phase 2 swaps in TradingView Lightweight Charts. */
+/**
+ * Six-month closes with database events marked. Drag (or focus and use the arrow keys) to read the
+ * close and the move since the start at any day.
+ */
 export function PriceChart({
   symbol,
   closes,
@@ -22,6 +28,8 @@ export function PriceChart({
   const d = closes.map((v, i) => `${i ? "L" : "M"}${((xPct(i) / 100) * w).toFixed(1)} ${y(v).toFixed(1)}`).join("");
   const change = (closes[closes.length - 1] / closes[0] - 1) * 100;
   const color = change >= 0 ? "var(--up)" : "var(--down)";
+  const { index, bind } = useScrub(closes.length);
+  const daysAgo = index === null ? 0 : closes.length - 1 - index;
 
   // Markers closer than ~4% of the width stack into rows so their numbers stay readable.
   const rows: number[] = [];
@@ -36,8 +44,20 @@ export function PriceChart({
   return (
     <figure>
       <div className="mb-2 flex items-baseline justify-between text-sm">
-        <span className="text-steel">6 months</span>
-        <Move value={change} />
+        {index === null ? (
+          <>
+            <span className="text-steel">6 months</span>
+            <Move value={change} />
+          </>
+        ) : (
+          <>
+            <span className="tabular-nums text-steel">
+              {daysAgo === 0 ? "Latest close" : `${daysAgo} trading ${daysAgo === 1 ? "day" : "days"} ago`}{" "}
+              <span className="text-ice">${formatPrice(closes[index])}</span>
+            </span>
+            <Move value={(closes[index] / closes[0] - 1) * 100} />
+          </>
+        )}
       </div>
       <div className="relative">
         <svg
@@ -65,7 +85,20 @@ export function PriceChart({
             />
           ))}
           <path d={d} fill="none" stroke={color} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+          {index !== null ? (
+            <line x1={(xPct(index) / 100) * w} x2={(xPct(index) / 100) * w} y1={0} y2={h} stroke="var(--ice)" strokeOpacity={0.5} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+          ) : null}
         </svg>
+        {index !== null ? (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ice"
+            style={{ left: `${xPct(index)}%`, top: `${(y(closes[index]) / h) * 100}%` }}
+          />
+        ) : null}
+        <div {...bind} aria-label={`${symbol} six-month chart, day picker`}
+          aria-valuetext={index === null ? "Latest close" : `${daysAgo} trading days ago, ${formatPrice(closes[index])}`}
+          className="scrub-target absolute inset-0 rounded-[2px]" />
         {placed.map((m, i) => (
           <span
             key={m.slug}
