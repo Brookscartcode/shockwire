@@ -178,7 +178,7 @@ At 768px the left rail is hidden; at 1024px+ both rails show.
   slow roll and bloom. Forced off by `prefers-reduced-motion` and `prefers-contrast: more`.
 - Radar: dotted world map (d3-geo, Natural Earth 110m via world-atlas), blips cyan/amber, conic sweep.
 - Price flash: 15% `--up`/`--down` background for 600ms when a value changes.
-- Tab icons: 24px pixel SVGs drawn on a 12×12 grid, `shape-rendering: crispEdges`.
+- Icons: simple 24px line icons (1.75 stroke, round caps) in `components/icons/pixel.tsx`; the active tab label is white with a purple underline.
 
 ## 6. Motion
 

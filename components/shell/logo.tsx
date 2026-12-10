@@ -3,7 +3,7 @@ import { brand } from "@/config/brand";
 
 export function RadarGlyph({ size = 22 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="drop-shadow-[0_0_6px_rgb(0_229_255/0.55)]">
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="12" cy="12" r="10.5" fill="none" stroke="var(--signal)" strokeWidth="1.5" />
       <circle cx="12" cy="12" r="6" fill="none" stroke="var(--signal)" strokeWidth="1" opacity="0.6" />
       <g className="radar-sweep">
@@ -19,7 +19,7 @@ export function Logo() {
   return (
     <Link href="/" className="flex min-h-11 items-center gap-2" aria-label={`${brand.displayName} home`}>
       <RadarGlyph />
-      <span className="font-display text-lg font-bold tracking-wide text-ice [text-shadow:0_0_10px_rgb(0_229_255/0.45)]">
+      <span className="font-display text-lg font-bold tracking-wide text-ice">
         {brand.name}
       </span>
     </Link>
