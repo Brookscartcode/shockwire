@@ -7,6 +7,7 @@ import { formatPrice } from "@/lib/utils/format";
 import { Move } from "@/components/ui/move";
 import { PriceFlash } from "@/components/ui/live";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RollingNumber } from "@/components/ui/rolling-number";
 
 /** Watchlist with mini quotes. Guest watchlist lives in localStorage until sign-in (Phase 2). */
 export function WatchlistRail({ initial }: { initial: { symbol: string; name: string; price: number; changePct: number }[] }) {
@@ -37,7 +38,7 @@ export function WatchlistRail({ initial }: { initial: { symbol: string; name: st
                   </span>
                   {q ? (
                     <span className="text-right text-sm">
-                      <PriceFlash value={q.price}><span className="block tabular-nums">{formatPrice(q.price)}</span></PriceFlash>
+                      <PriceFlash value={q.price}><RollingNumber value={formatPrice(q.price)} className="block" /></PriceFlash>
                       <Move value={q.changePct} className="text-xs" />
                     </span>
                   ) : (

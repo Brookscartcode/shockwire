@@ -35,7 +35,11 @@ export function PlayerCard({ user, label = "Player", showStats = true }: { user:
         </div>
         <div className="mt-1 flex h-3 gap-0.5" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`${pct}% of the way to level ${user.level + 1}`}>
           {Array.from({ length: 20 }, (_, i) => (
-            <span key={i} className={i < Math.round(pct / 5) ? "flex-1 bg-signal" : "flex-1 border border-gridline"} />
+            <span
+              key={i}
+              className={i < Math.round(pct / 5) ? "bar-fill flex-1 bg-signal" : "flex-1 border border-gridline"}
+              style={i < Math.round(pct / 5) ? { animationDelay: `${i * 30}ms` } : undefined}
+            />
           ))}
         </div>
       </div>

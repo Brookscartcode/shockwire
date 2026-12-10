@@ -7,6 +7,7 @@ import { floorAction, FloorRequestError, useFloorGate } from "@/lib/client/floor
 import { cn } from "@/lib/utils/cn";
 import { useToast } from "@/components/ui/toast";
 import { PixelIcon } from "@/components/icons/pixel";
+import { RollingNumber } from "@/components/ui/rolling-number";
 
 /** Reactions (one per person, tap again to remove) and the comment count, which opens the post. */
 export function PostActions({
@@ -31,6 +32,8 @@ export function PostActions({
   // Counts from the server include the viewer's own reaction; track the delta from what it said.
   const [mine, setMine] = useState<ReactionId | null>(initialMine);
   const [busy, setBusy] = useState(false);
+  // The reaction just added gets one pop; cleared when its animation ends.
+  const [popped, setPopped] = useState<ReactionId | null>(null);
   const count = (id: ReactionId) => (counts[id] ?? 0) - (initialMine === id ? 1 : 0) + (mine === id ? 1 : 0);
   const shown = reactions.filter((r) => count(r.id) > 0 || mine === r.id);
   const hidden = reactions.filter((r) => !shown.includes(r));
@@ -40,6 +43,7 @@ export function PostActions({
     const prev = mine;
     const next = mine === id ? null : id;
     setMine(next);
+    setPopped(next);
     setBusy(true);
     try {
       await floorAction({ type: "react", postId, kind: next });
@@ -71,13 +75,15 @@ export function PostActions({
             aria-pressed={mine === r.id}
             disabled={disabled}
             onClick={() => react(r.id)}
+            onAnimationEnd={() => setPopped(null)}
             className={cn(
-              "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs disabled:opacity-60",
+              "press inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs disabled:opacity-60",
+              popped === r.id && mine === r.id && "pop",
               mine === r.id ? "border-magenta bg-magenta/15 text-magenta" : "border-gridline text-steel hover:text-ice",
             )}
           >
             {r.label}
-            {n > 0 ? <span className="tabular-nums">{n}</span> : null}
+            {n > 0 ? <RollingNumber value={String(n)} /> : null}
           </button>
         );
       })}

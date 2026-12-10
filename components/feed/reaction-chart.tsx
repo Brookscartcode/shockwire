@@ -1,6 +1,13 @@
-import { formatPct } from "@/lib/utils/format";
+"use client";
 
-/** Price of the most-affected asset with a marker at the event time. Includes a text summary. */
+import { formatPct } from "@/lib/utils/format";
+import { useScrub } from "@/lib/client/scrub";
+import { Move } from "@/components/ui/move";
+
+/**
+ * Price of the most-affected asset with a marker at the event time. Includes a text summary.
+ * Drag (or focus and use the arrow keys) to read the move against the event at any point.
+ */
 export function ReactionChart({
   symbol,
   points,
@@ -29,6 +36,8 @@ export function ReactionChart({
   const up = change >= 0;
   const color = up ? "var(--up)" : "var(--down)";
   const mx = x(markerIndex);
+  const { index, bind } = useScrub(points.length);
+  const scrubPct = index === null ? null : (points[index] / points[markerIndex] - 1) * 100;
   const summary = `${symbol} ${up ? "up" : "down"} ${formatPct(Math.abs(change)).replace(/^[+−]/, "")} since the event.`;
 
   return (
@@ -46,7 +55,20 @@ export function ReactionChart({
         <path d={area} fill={`url(#fill-${symbol})`} />
         <path d={line} fill="none" stroke={color} strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
         <line x1={mx} x2={mx} y1={0} y2={height} stroke="var(--signal)" strokeWidth={1} strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+        {index !== null ? (
+          <line x1={x(index)} x2={x(index)} y1={0} y2={height} stroke="var(--ice)" strokeOpacity={0.5} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+        ) : null}
       </svg>
+      {index !== null ? (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ice"
+          style={{ left: `${(x(index) / width) * 100}%`, top: (y(points[index]) / height) * 72 }}
+        />
+      ) : null}
+      <div {...bind} aria-label={`${symbol} reaction chart, point picker`}
+        aria-valuetext={scrubPct === null ? summary : `${formatPct(scrubPct)} vs the event price`}
+        className="scrub-target absolute inset-x-0 top-0 h-[72px] rounded-[2px]" />
       <span
         className="absolute top-0 -translate-x-1/2 rounded-[1px] bg-signal px-1 text-[10px] font-semibold leading-4 text-void"
         style={{ left: `${(mx / width) * 100}%` }}
@@ -58,7 +80,13 @@ export function ReactionChart({
         <span>
           <span className="readout text-sm text-ice">{symbol}</span> {intraday ? "today" : "in the days around the event"}
         </span>
-        <span>{summary.replace(`${symbol} `, "")}</span>
+        {scrubPct === null || index === null ? (
+          <span>{summary.replace(`${symbol} `, "")}</span>
+        ) : (
+          <span className="inline-flex gap-1" aria-live="polite">
+            <Move value={scrubPct} /> {index === markerIndex ? "at the event" : index < markerIndex ? "vs the event price" : "since the event"}
+          </span>
+        )}
       </figcaption>
     </figure>
   );

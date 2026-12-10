@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { motion } from "motion/react";
+import { motionTiming } from "@/config/theme";
 import { usePathname } from "next/navigation";
 import { PixelIcon, type PixelIconName } from "@/components/icons/pixel";
 import { cn } from "@/lib/utils/cn";
@@ -40,7 +42,7 @@ export function TabBarView({ pathname }: { pathname: string | null }) {
                 href={t.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex h-full flex-col items-center justify-center gap-1 text-xs font-medium transition-colors",
+                  "press relative flex h-full flex-col items-center justify-center gap-1 text-xs font-medium",
                   active ? "text-ice" : "text-steel hover:text-ice",
                 )}
               >
@@ -60,7 +62,7 @@ export function TabBarView({ pathname }: { pathname: string | null }) {
                 </span>
                 {t.label}
                 {active ? (
-                  <span aria-hidden="true" className="absolute bottom-1 h-0.5 w-7 rounded-full bg-signal shadow-glow" />
+                  <motion.span layoutId="tab-underline" transition={motionTiming.spring} aria-hidden="true" className="absolute bottom-1 h-0.5 w-7 rounded-full bg-signal shadow-glow" />
                 ) : null}
               </Link>
             </li>

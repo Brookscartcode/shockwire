@@ -38,7 +38,7 @@ export function Sparkline({
       aria-label={label ?? `Trend ${formatPct(change)} over the period`}
     >
       <line x1={0} x2={width} y1={y(base)} y2={y(base)} stroke="var(--gridline)" strokeDasharray="2 3" />
-      <path d={d} fill="none" stroke={up ? "var(--up)" : "var(--down)"} strokeWidth={1.5} strokeLinejoin="round" />
+      <path d={d} pathLength={1} className="line-draw" fill="none" stroke={up ? "var(--up)" : "var(--down)"} strokeWidth={1.5} strokeLinejoin="round" />
     </svg>
   );
 }

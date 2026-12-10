@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { motion } from "motion/react";
+import { useId } from "react";
+import { motionTiming } from "@/config/theme";
 import { cn } from "@/lib/utils/cn";
 
 interface Option<T extends string> {
@@ -29,18 +32,32 @@ export function Segmented<T extends string>({
   size?: "md" | "sm";
 }) {
   const isNav = options.every((o) => o.href);
+  // The active background and its underline are one element that slides between segments.
+  const pillId = useId();
   const base = cn(
-    "relative inline-flex min-h-11 flex-1 items-center justify-center px-3 text-sm font-medium transition-colors",
+    "press relative inline-flex min-h-11 flex-1 items-center justify-center px-3 text-sm font-medium",
     size === "sm" && "px-2.5",
   );
-  const bar = "after:absolute after:inset-x-2 after:bottom-1 after:h-0.5 after:rounded-full after:bg-signal after:shadow-glow after:content-['']";
   const content = options.map((o) => {
     const active = o.value === value;
-    const cls = cn(base, "whitespace-nowrap", active ? cn("bg-glass-raised text-ice", bar) : "text-steel hover:text-ice");
+    const cls = cn(base, "whitespace-nowrap", active ? "text-ice" : "text-steel hover:text-ice");
+    const inner = (
+      <>
+        {active ? (
+          <motion.span
+            layoutId={pillId}
+            aria-hidden="true"
+            transition={motionTiming.spring}
+            className="absolute inset-0 bg-glass-raised after:absolute after:inset-x-2 after:bottom-1 after:h-0.5 after:rounded-full after:bg-signal after:shadow-glow after:content-['']"
+          />
+        ) : null}
+        <span className="relative">{o.label}</span>
+      </>
+    );
     if (isNav)
       return (
         <Link key={o.value} href={o.href!} aria-current={active ? "page" : undefined} className={cls}>
-          {o.label}
+          {inner}
         </Link>
       );
     return (
@@ -62,7 +79,7 @@ export function Segmented<T extends string>({
         tabIndex={active ? 0 : -1}
         data-v={o.value}
       >
-        {o.label}
+        {inner}
       </button>
     );
   });
