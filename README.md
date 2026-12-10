@@ -3,6 +3,8 @@
 **See what the world does to the market.** A mobile-first web app that turns world events into a swipeable
 feed of measured market reactions, with movers, a trading floor and a world radar.
 
+Live demo on sample data: https://shockwire.vercel.app
+
 It runs with no API keys: the app ships with a seeded demo world, and everything sample is marked
 "Demo data". Not investment advice.
 
