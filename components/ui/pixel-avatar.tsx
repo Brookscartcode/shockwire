@@ -1,12 +1,12 @@
 import { hashString, mulberry32 } from "@/lib/utils/random";
 
 const PALETTES = [
-  ["#7CF5C0", "#EAFFF4"],
-  ["#C2F8E0", "#7CF5C0"],
-  ["#6FE8A6", "#DCF7A6"],
-  ["#F2D88C", "#7CF5C0"],
-  ["#DCF7A6", "#EAFFF4"],
-  ["#EAFFF4", "#6FE8A6"],
+  ["#B9A6F0", "#F2F2F4"],
+  ["#D6CCF5", "#B9A6F0"],
+  ["#A2A2AA", "#C4B8EA"],
+  ["#C4B8EA", "#F2F2F4"],
+  ["#F2F2F4", "#B9A6F0"],
+  ["#9F8FD0", "#D6CCF5"],
 ];
 
 /** 8×8 mirrored pixel avatar, generated from a seed. Decorative. */

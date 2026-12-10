@@ -40,7 +40,7 @@ export function FilterChip({
         "relative inline-flex min-h-11 shrink-0 items-center rounded-full px-1 text-sm",
         "before:absolute before:inset-x-0 before:top-1/2 before:h-8 before:-translate-y-1/2 before:rounded-full before:border before:content-['']",
         active
-          ? "text-void before:border-signal before:bg-signal"
+          ? "text-ice before:border-signal/60 before:bg-glass-raised"
           : "text-steel before:border-gridline hover:text-ice hover:before:bg-glass-raised",
         className,
       )}

@@ -1,8 +1,8 @@
 # SHOCKWIRE design sheet
 
-The concept is a **signal room**, restyled in December 2026 to a two-color palette: **forest and mint**.
-Deep forest-green surfaces carry everything; mint is the one accent. Every other hue is a soft tint that
-stays in that family. One modern typeface (Onest) everywhere, Geist Mono only for readouts. No glow,
+The concept is a **signal room**, restyled in December 2026 to **black with a quiet purple**.
+Black carries everything; a muted lavender purple is the one accent, used sparingly (active tab, selected
+filter outline, links, gains). Losses are a quiet gray, not red. Every other hue is a soft tint in that family. One modern typeface (Onest) everywhere, Geist Mono only for readouts. No glow,
 no scanlines by default. Dark theme only.
 
 This file is the contract for every screen. `BUILD_PROMPT.md` section 2 is the source; where the two
@@ -16,19 +16,19 @@ and so on.
 
 | Token | Hex | Its one job | Tailwind |
 |---|---|---|---|
-| `--void` | `#0B231C` | Page background | `bg-void` |
-| `--glass` | `#0F2C23` | Panels and surfaces | `bg-glass` |
-| `--glass-raised` | `#15392D` | Sheets, modals, pressed/hover | `bg-glass-raised` |
-| `--gridline` | `#21503F` | Decorative dividers, chart grids only | `border-gridline` |
-| `--ice` | `#EAFFF4` | Primary text | `text-ice` |
-| `--steel` | `#A3C7B6` | Secondary text; form-field borders | `text-steel` |
-| `--signal` | `#7CF5C0` | Brand (mint), active tab, links, focus, impact 1–2 | `text-signal` |
-| `--amber` | `#F2D88C` | Developing, warnings, impact 3 | `text-amber` |
-| `--sunset` | `#FFAB8A` | Breaking, impact 4–5 | `text-sunset` |
-| `--magenta` | `#C2F8E0` | People: Social tab, reactions, comments | `text-magenta` |
-| `--violet` | `#DCF7A6` | Paid plans and upgrade moments only | `text-violet` |
-| `--up` | `#6FE8A6` | Price up (`#8CC8FF` in colorblind mode) | `text-up` |
-| `--down` | `#FFA99C` | Price down (`#FFB35C` in colorblind mode) | `text-down` |
+| `--void` | `#000000` | Page background | `bg-void` |
+| `--glass` | `#0D0D0F` | Panels and surfaces | `bg-glass` |
+| `--glass-raised` | `#16161A` | Sheets, modals, pressed/hover | `bg-glass-raised` |
+| `--gridline` | `#26262B` | Decorative dividers, chart grids only | `border-gridline` |
+| `--ice` | `#F2F2F4` | Primary text | `text-ice` |
+| `--steel` | `#A2A2AA` | Secondary text; form-field borders | `text-steel` |
+| `--signal` | `#B9A6F0` | Brand (quiet purple), active tab, links, focus, impact 1–2 | `text-signal` |
+| `--amber` | `#D8D2BF` | Developing, warnings, impact 3 | `text-amber` |
+| `--sunset` | `#C9BBF2` | Breaking, impact 4–5 | `text-sunset` |
+| `--magenta` | `#D6CCF5` | People: Social tab, reactions, comments | `text-magenta` |
+| `--violet` | `#C4B8EA` | Paid plans and upgrade moments only | `text-violet` |
+| `--up` | `#B9A6F0` | Price up, purple (`#8CC8FF` in colorblind mode) | `text-up` |
+| `--down` | `#A2A2AA` | Price down, quiet gray (`#FFB35C` in colorblind mode) | `text-down` |
 
 Rules we enforce in code:
 
@@ -36,7 +36,7 @@ Rules we enforce in code:
 - Direction always carries ▲/▼ and +/− (`<Move>` renders both; colorblind mode only swaps hues).
 - `tests/unit/contrast.test.ts` checks every text and accent color against `--glass` and `--glass-raised`
   at 4.5:1.
-- Glow is now a soft mint ring (`--glow: 0 0 0 3px rgb(124 245 192 / .22)`), only on focus rings, the active tab and live dots.
+- Glow is now a soft purple ring (`--glow: 0 0 0 3px rgb(185 166 240 / .22)`), only on focus rings, the active tab and live dots.
   Panels never get drop shadows.
 
 Radius: `--r-panel: 12px` (panels, rows), `--r-sheet: 20px` (bottom sheets, modals), `9999px` (chips and

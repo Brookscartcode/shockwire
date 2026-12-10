@@ -4,21 +4,21 @@
    SHOCKWIRE tokens. Mirrored in config/theme.ts (the contrast test reads both).
    ------------------------------------------------------------------ */
 :root {
-  --void: #0b231c;
-  --glass: #0f2c23;
-  --glass-raised: #15392d;
-  --gridline: #21503f;
-  --ice: #eafff4;
-  --steel: #a3c7b6;
-  --signal: #7cf5c0;
-  --amber: #f2d88c;
-  --sunset: #ffab8a;
-  --magenta: #c2f8e0;
-  --violet: #dcf7a6;
-  --up: #6fe8a6;
-  --down: #ffa99c;
+  --void: #000000;
+  --glass: #0d0d0f;
+  --glass-raised: #16161a;
+  --gridline: #26262b;
+  --ice: #f2f2f4;
+  --steel: #a2a2aa;
+  --signal: #b9a6f0;
+  --amber: #d8d2bf;
+  --sunset: #c9bbf2;
+  --magenta: #d6ccf5;
+  --violet: #c4b8ea;
+  --up: #b9a6f0;
+  --down: #a2a2aa;
 
-  --glow: 0 0 0 3px rgb(124 245 192 / 0.22);
+  --glow: 0 0 0 3px rgb(185 166 240 / 0.22);
   --r-panel: 12px;
   --r-sheet: 20px;
 
@@ -93,7 +93,7 @@
     overscroll-behavior-y: none;
   }
   ::selection {
-    background: rgb(124 245 192 / 0.3);
+    background: rgb(185 166 240 / 0.3);
     color: var(--ice);
   }
   :focus-visible {
@@ -109,7 +109,7 @@
   button {
     cursor: pointer;
   }
-  /* Thin, green-tinted scrollbars on desktop. */
+  /* Thin, neutral scrollbars on desktop. */
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--gridline) transparent;
@@ -173,15 +173,15 @@
   /* Synthwave grid for upgrade moments (violet). */
   .synth-grid {
     background-image:
-      linear-gradient(to bottom, transparent, rgb(220 247 166 / 0.18)),
-      linear-gradient(rgb(220 247 166 / 0.22) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(220 247 166 / 0.22) 1px, transparent 1px);
+      linear-gradient(to bottom, transparent, rgb(196 184 234 / 0.18)),
+      linear-gradient(rgb(196 184 234 / 0.22) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(196 184 234 / 0.22) 1px, transparent 1px);
     background-size: 100% 100%, 28px 28px, 28px 28px;
   }
 
   /* Dot matrix used behind the radar and card zero. */
   .dot-field {
-    background-image: radial-gradient(rgb(33 80 63 / 0.9) 1px, transparent 1px);
+    background-image: radial-gradient(rgb(38 38 43 / 0.9) 1px, transparent 1px);
     background-size: 14px 14px;
   }
 }
@@ -222,10 +222,10 @@
 @keyframes live-dot {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgb(124 245 192 / 0.5);
+    box-shadow: 0 0 0 0 rgb(185 166 240 / 0.5);
   }
   50% {
-    box-shadow: 0 0 0 5px rgb(124 245 192 / 0);
+    box-shadow: 0 0 0 5px rgb(185 166 240 / 0);
   }
 }
 .live-dot {
@@ -283,7 +283,7 @@
   display: block;
 }
 .fx-scanlines {
-  background: repeating-linear-gradient(to bottom, rgb(234 255 244 / 0.04) 0 1px, transparent 1px 3px);
+  background: repeating-linear-gradient(to bottom, rgb(242 242 244 / 0.04) 0 1px, transparent 1px 3px);
 }
 .fx-vignette {
   background: radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 0.55) 100%);
@@ -302,11 +302,11 @@
 [data-fx="full"] .fx-roll {
   display: block;
   height: 18vh;
-  background: linear-gradient(to bottom, transparent, rgb(124 245 192 / 0.035), transparent);
+  background: linear-gradient(to bottom, transparent, rgb(185 166 240 / 0.035), transparent);
   animation: scan-roll 9s linear infinite;
 }
 [data-fx="full"] .fx-bloom {
-  text-shadow: 0 0 8px rgb(124 245 192 / 0.25);
+  text-shadow: 0 0 8px rgb(185 166 240 / 0.25);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -343,7 +343,7 @@
     display: none !important;
   }
   :root {
-    --steel: #c6e2d5;
-    --gridline: #3d7a63;
+    --steel: #c8c8d0;
+    --gridline: #4a4a52;
   }
 }

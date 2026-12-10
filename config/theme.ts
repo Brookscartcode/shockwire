@@ -3,19 +3,19 @@
  * (tests/unit/contrast.test.ts) checks both stay in sync and meet WCAG AA.
  */
 export const colors = {
-  void: "#0B231C",
-  glass: "#0F2C23",
-  glassRaised: "#15392D",
-  gridline: "#21503F",
-  ice: "#EAFFF4",
-  steel: "#A3C7B6",
-  signal: "#7CF5C0",
-  amber: "#F2D88C",
-  sunset: "#FFAB8A",
-  magenta: "#C2F8E0",
-  violet: "#DCF7A6",
-  up: "#6FE8A6",
-  down: "#FFA99C",
+  void: "#000000",
+  glass: "#0D0D0F",
+  glassRaised: "#16161A",
+  gridline: "#26262B",
+  ice: "#F2F2F4",
+  steel: "#A2A2AA",
+  signal: "#B9A6F0",
+  amber: "#D8D2BF",
+  sunset: "#C9BBF2",
+  magenta: "#D6CCF5",
+  violet: "#C4B8EA",
+  up: "#B9A6F0",
+  down: "#A2A2AA",
 } as const;
 
 export const colorblindPair = { up: "#8CC8FF", down: "#FFB35C" } as const;
